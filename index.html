@@ -58,53 +58,91 @@ panel.addEventListener('click',e=>{
  if(action==='menu')showMenu();
  if(action==='restart'){lives=3;stars=0;startLevel(1);}
 });
-function startLevel(n){level=n;got=0;won=false;playing=true;player={x:70,y:300,vx:0,vy:0,w:36,h:42,on:false};camera=0;world=[];coins=[];hazards=[];
-let length=1700+Math.min(n*90,1500),x=0;
-while(x<length){let w=rand(150,260),gap=x===0?0:rand(55,105);x+=gap;world.push({x,y:rand(330,385),w});if(x>100&&Math.random()<.75)coins.push({x:x+rand(35,Math.max(40,w-30)),y:rand(230,300),taken:false});if(x>180&&Math.random()<.62)hazards.push({x:x+rand(65,Math.max(70,w-25)),y:world[world.length-1].y-25,w:30});x+=w;}
-goalX=length;objective=n%3===1?'Colete 5 estrelas e chegue à bandeira':n%3===2?'Atravesse o caminho sem perder vidas':'Colete 8 estrelas e encontre a saída';
-overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
+function startLevel(n){
+ level=n;got=0;won=false;playing=true;
+ player={x:70,y:300,vx:0,vy:0,w:52,h:56,on:false};camera=0;world=[];coins=[];hazards=[];
+ const length=1650+Math.min(n*100,500);
+ // Plataformas em sequência, com vãos que exigem saltos.
+ for(let x=0;x<length;){
+  const gap=(x===0)?0:((Math.floor(x/260)+n)%3===0?92:58);
+  x+=gap;
+  const w=190+((Math.floor(x/190)+n)%2)*35;
+  const p={x,y:390,w,crumble:false,crumbling:false,timer:0};
+  if(n>=2 && Math.floor(x/260)%3===1)p.crumble=true;
+  world.push(p);x+=w;
+ }
+ // Armadilhas inspiradas nas mecânicas de Level Devil: espinhos surpresa,
+ // espinhos móveis e pisos que desaparecem. O desenho de cada fase muda.
+ const addSpike=(x,hidden=false,moving=false)=>hazards.push({
+  x,y:365,w:34,hidden,triggered:!hidden,moving,baseX:x,range: moving?65:0,dir:1,speed:1.4+Math.min(n*.12,1.2)
+ });
+ for(let i=0;i<Math.floor(length/245);i++){
+  const x=180+i*245;
+  if(n===1)addSpike(x,false,false);
+  else if(n===2){if(i%2===0)addSpike(x,true,false);}
+  else if(n===3){if(i%2===0)addSpike(x,false,true);else addSpike(x,true,false);}
+  else {if(i%3===0)addSpike(x,true,false);else if(i%3===1)addSpike(x,false,true);else addSpike(x,false,false);}
+ }
+ goalX=length;
+ objective='Chegue à porta sem tocar nos espinhos nem cair nos buracos';
+ overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;
+}
 function nextLevel(){stars+=got;startLevel(level+1)}
 function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
 function fail(){lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" data-action="restart">Jogar novamente</button><button class="action secondary" onclick="showMenu()">Escolher personagem</button>`;}else{player.x=Math.max(35,camera+55);player.y=260;player.vy=0;}stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
-function draw(){ctx.clearRect(0,0,900,480);let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#211943');g.addColorStop(1,'#51316e');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
-ctx.fillStyle='#8c6ac1';for(let i=0;i<8;i++){let bx=(i*170-camera*.25)%1050;ctx.fillRect(bx,110+(i%3)*32,65,18);ctx.fillRect(bx+20,92+(i%3)*32,35,18);}
-ctx.save();ctx.translate(-camera,0);
-world.forEach(p=>{rect(p.x,p.y,p.w,500-p.y,'#65508b');rect(p.x,p.y,p.w,13,'#80ed61');rect(p.x,p.y+13,p.w,5,'#3d9e4c')});
-hazards.forEach(h=>{rect(h.x,h.y,10,25,'#ff4e68');rect(h.x+10,h.y-5,10,30,'#ff4e68');rect(h.x+20,h.y,10,25,'#ff4e68')});
-coins.forEach(c=>{if(!c.taken){ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(c.x,c.y,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff2a0';ctx.fillRect(c.x-2,c.y-6,4,12)}});
-rect(goalX,260,22,120,'#ffd447');rect(goalX+20,260,48,25,'#ff6c6c');
-ctx.font='36px sans-serif';ctx.fillText(animals[chosen][1],player.x,player.y+35);
-ctx.restore();
-ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText(`Objetivo: ${objective}`,18,30);ctx.fillText(`Estrelas: ${got}`,18,58);}
+function draw(){
+ ctx.clearRect(0,0,900,480);
+ let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#211943');g.addColorStop(1,'#51316e');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
+ ctx.fillStyle='#8c6ac1';
+ for(let i=0;i<8;i++){let bx=(i*170-camera*.25)%1050;ctx.fillRect(bx,110+(i%3)*32,65,18);ctx.fillRect(bx+20,92+(i%3)*32,35,18);}
+ ctx.save();ctx.translate(-camera,0);
+ world.forEach(p=>{
+  if(p.crumbling&&p.timer>0)return;
+  rect(p.x,p.y,p.w,500-p.y,p.crumbling?'#a34f59':'#65508b');
+  rect(p.x,p.y,p.w,13,p.crumbling?'#ff9b62':'#80ed61');
+  rect(p.x,p.y+13,p.w,5,'#3d9e4c');
+ });
+ hazards.forEach(h=>{
+  if(h.hidden&&!h.triggered)return;
+  ctx.fillStyle='#ff4e68';ctx.beginPath();ctx.moveTo(h.x,h.y+25);ctx.lineTo(h.x+17,h.y-7);ctx.lineTo(h.x+34,h.y+25);ctx.closePath();ctx.fill();
+ });
+ // Porta de saída grande e visível.
+ rect(goalX,285,58,105,'#f4c84b');rect(goalX+8,295,42,95,'#7a4b9b');rect(goalX+38,340,5,5,'#ffe58a');
+ // Personagem centralizado dentro da área de colisão para não aparecer cortado.
+ ctx.font='48px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(animals[chosen][1],player.x+player.w/2,player.y+player.h/2);
+ ctx.restore();
+ ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ ctx.fillText(`Fase ${level}: chegue à porta!`,18,30);
+}
 function update(){
  if(playing){
   const speed=4.5;
-  player.vx=(keys.right?speed:0)-(keys.left?speed:0);
-  player.x+=player.vx;
-  player.vy+=.58;
-  player.y+=player.vy;
-  player.on=false;
+  player.vx=(keys.right?speed:0)-(keys.left?speed:0);player.x+=player.vx;
+  player.vy+=.58;player.y+=player.vy;player.on=false;
   const foot=player.y+player.h;
   for(const p of world){
+   if(p.crumbling&&p.timer>0)continue;
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){
     player.y=p.y-player.h;player.vy=0;player.on=true;
+    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=28;}
    }
   }
-  if((keys.jump||keys.up)&&player.on){player.vy=-12;player.on=false;}
+  for(const p of world){if(p.crumbling&&p.timer>0)p.timer--;}
   for(const h of hazards){
-   if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y){fail();break;}
+   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-45)h.triggered=true;
+   if(h.moving){h.x+=h.dir*h.speed;if(h.x>h.baseX+h.range||h.x<h.baseX-h.range)h.dir*=-1;}
+   if((!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y+3){fail();break;}
   }
-  for(const c of coins){
-   if(!c.taken&&Math.abs(player.x+18-c.x)<24&&Math.abs(player.y+20-c.y)<28){c.taken=true;got++;}
-  }
+  if((keys.jump||keys.up)&&player.on){player.vy=-12;player.on=false;}
   camera=Math.max(0,player.x-250);
-  if(player.y>520||player.x<camera-40)fail();
-  if(player.x>goalX)objectiveScreen();
+  if(player.y>520){fail();}
+  if(player.x+player.w>goalX){objectiveScreen();}
  }
  stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;
- draw();
- requestAnimationFrame(update);
+ draw();requestAnimationFrame(update);
 }
 function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
 bind('left','left');bind('right','right');bind('jump','jump');
