@@ -82,9 +82,26 @@ function resetStage(){
 }
 function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}
 function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<240){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 240 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
-panel.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start'||a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
+panel.addEventListener('click',e=>{const pick=e.target.closest('[data-pick]');if(pick){chosen=Number(pick.dataset.pick);panel.innerHTML='<h2>'+animals[chosen][1]+' '+animals[chosen][0]+'</h2><p>Personagem escolhido! Prepare-se para as 240 fases.</p><button class="action" data-action="start">Começar aventura</button>';return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start'||a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
-function drawPlayer(){const x=player.x,y=player.y;rect(x+7,y+15,18,25,'#f0c6a0');rect(x+5,y+35,8,11,'#eee');rect(x+20,y+35,8,11,'#eee');rect(x+5,y+2,22,19,'#f3d6bd');rect(x+8,y-8,5,13,'#f3d6bd');rect(x+20,y-10,5,15,'#f3d6bd');rect(x+10,y+9,3,3,'#241b32');rect(x+21,y+9,3,3,'#241b32');}
+function drawPlayer(){
+ const x=player.x+player.w/2,y=player.y,run=player.on?Math.sin(frame*.24*Math.max(.5,Math.abs(player.vx)/2)):0;
+ const bob=player.on?Math.abs(run)*1.5:0,dir=player.face||1;
+ const fur=['#f0d7bd','#9b6848','#d97835','#70b9dc','#70a96a'][chosen]||'#f0d7bd';
+ ctx.save();ctx.translate(Math.round(x),Math.round(y+bob));ctx.scale(dir,1);
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#49344a';ctx.lineWidth=7;
+ ctx.beginPath();ctx.moveTo(-6,31);ctx.lineTo(-8+run*5,40);ctx.lineTo(-12+run*7,44);ctx.moveTo(6,31);ctx.lineTo(8-run*5,40);ctx.lineTo(12-run*7,44);ctx.stroke();
+ ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(0,23,12,15,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f6e8dc';ctx.beginPath();ctx.ellipse(1,25,7,10,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=fur;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-9,15);ctx.lineTo(-14-run*4,24+run*3);ctx.moveTo(9,15);ctx.lineTo(14+run*4,24-run*3);ctx.stroke();
+ ctx.fillStyle=fur;ctx.beginPath();ctx.arc(0,2,12,0,Math.PI*2);ctx.fill();
+ if(chosen===0||chosen===1){ctx.beginPath();ctx.ellipse(-6,-12,4,12,-.18,0,Math.PI*2);ctx.ellipse(6,-12,4,12,.18,0,Math.PI*2);ctx.fill();}
+ else if(chosen===2){ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-8,-19);ctx.lineTo(-1,-8);ctx.lineTo(11,-4);ctx.lineTo(8,-19);ctx.lineTo(1,-8);ctx.fill();}
+ else if(chosen===3){ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-19,-5);ctx.lineTo(-10,5);ctx.fill();}
+ else {ctx.beginPath();ctx.ellipse(0,-8,10,5,0,Math.PI,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='#241b32';ctx.beginPath();ctx.arc(-4,1,1.6,0,Math.PI*2);ctx.arc(5,1,1.6,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f3a4a9';ctx.beginPath();ctx.arc(1,6,2,0,Math.PI*2);ctx.fill();ctx.restore();
+}
 function draw(){
  ctx.clearRect(0,0,900,480);const g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#17152b');g.addColorStop(1,'#29243d');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
  for(let i=0;i<9;i++)rect(i*115-(camera*.15%115),115+(i%3)*35,65,13,'#403956');
@@ -98,10 +115,10 @@ function draw(){
  coins.forEach(c=>{if(!c.got){ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(c.x,c.y,9,0,Math.PI*2);ctx.fill();}});
  // Porta de saída
  rect(835,292,48,108,'#e9d26a');rect(842,300,34,100,'#5d526d');rect(868,348,4,4,'#fff');
- drawPlayer();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('FASE '+level+' / 16',18,28);ctx.fillText(stages[level-1].name.toUpperCase(),18,52);if(toastTimer>0){ctx.textAlign='center';ctx.font='bold 20px system-ui';ctx.fillStyle='#ffd447';ctx.fillText(toast,450,90);ctx.textAlign='left';}
+ drawPlayer();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('FASE '+level+' / 240',18,28);ctx.fillText(stages[level-1].name.toUpperCase(),18,52);
 }
 function tick(){
- if(!playing)return;if(deathLock>0){deathLock--;if(deathLock===0){resetStage();stats.textContent='Fase '+level+' / 16 · ⭐ '+stars;}return;}frame++;
+ if(!playing)return;if(deathLock>0){deathLock--;if(deathLock===0){resetStage();stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}return;}frame++;
  const s=stages[level-1];let dir=(keys.right?1:0)-(keys.left?1:0);if(controlFlip)dir=-dir;
  const accel=slippery?.28:.68,friction=slippery?.94:.78,max=4.6;
  player.vx+=dir*accel;if(!dir)player.vx*=friction;player.vx=Math.max(-max,Math.min(max,player.vx));if(dir)player.face=dir;
@@ -120,7 +137,7 @@ function tick(){
  for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.type==='cointrap'?h.y-25:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
  }
- for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;stars++;stats.textContent='Fase '+level+' / 16 · ⭐ '+stars;}
+ for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;stars++;stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}
  if(player.y>510||player.y< -100){fail();return;}
  if(player.jumpBuffer>0&&player.on){player.vy=-12.4;player.on=false;player.jumpBuffer=0;}
  if(!keys.jump&&player.vy< -4)player.vy=-4;
