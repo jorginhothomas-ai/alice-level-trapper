@@ -60,84 +60,100 @@ panel.addEventListener('click',e=>{
 });
 function startLevel(n){
  level=n;got=0;won=false;playing=true;
- player={x:70,y:300,vx:0,vy:0,w:52,h:56,on:false};camera=0;world=[];coins=[];hazards=[];
- const length=1650+Math.min(n*100,500);
- // Plataformas em sequência, com vãos que exigem saltos.
- for(let x=0;x<length;){
-  const gap=(x===0)?0:((Math.floor(x/260)+n)%3===0?92:58);
-  x+=gap;
-  const w=190+((Math.floor(x/190)+n)%2)*35;
-  const p={x,y:390,w,crumble:false,crumbling:false,timer:0};
-  if(n>=2 && Math.floor(x/260)%3===1)p.crumble=true;
-  world.push(p);x+=w;
- }
- // Armadilhas inspiradas nas mecânicas de Level Devil: espinhos surpresa,
- // espinhos móveis e pisos que desaparecem. O desenho de cada fase muda.
- const addSpike=(x,hidden=false,moving=false)=>hazards.push({
-  x,y:365,w:34,hidden,triggered:!hidden,moving,baseX:x,range: moving?65:0,dir:1,speed:1.4+Math.min(n*.12,1.2)
- });
- for(let i=0;i<Math.floor(length/245);i++){
-  const x=180+i*245;
-  if(n===1)addSpike(x,false,false);
-  else if(n===2){if(i%2===0)addSpike(x,true,false);}
-  else if(n===3){if(i%2===0)addSpike(x,false,true);else addSpike(x,true,false);}
-  else {if(i%3===0)addSpike(x,true,false);else if(i%3===1)addSpike(x,false,true);else addSpike(x,false,false);}
- }
- goalX=length;
- objective='Chegue à porta sem tocar nos espinhos nem cair nos buracos';
+ player={x:70,y:330,vx:0,vy:0,w:40,h:50,on:false};camera=0;world=[];coins=[];hazards=[];
+ // Fases desenhadas à mão, com caminhos e armadilhas em posições previsíveis,
+ // mas com surpresas diferentes em cada etapa.
+ const layouts=[
+  {length:2070,platforms:[[0,390,270],[325,390,235],[615,390,250],[920,390,230],[1205,390,260],[1520,390,250],[1820,390,250]],spikes:[[355,'hidden'],[700,'normal'],[1000,'hidden'],[1570,'normal']],crumble:[3]},
+  {length:2200,platforms:[[0,390,235],[295,370,215],[570,390,210],[850,360,220],[1135,390,215],[1415,370,220],[1705,390,220],[1990,390,220]],spikes:[[325,'hidden'],[620,'normal'],[900,'hidden'],[1180,'moving'],[1470,'normal'],[1750,'hidden']],crumble:[2,5]},
+  {length:2350,platforms:[[0,390,220],[280,365,205],[545,390,205],[810,355,210],[1080,390,205],[1345,365,205],[1610,390,205],[1875,355,205],[2140,390,220]],spikes:[[305,'hidden'],[570,'moving'],[835,'hidden'],[1105,'normal'],[1370,'moving'],[1635,'hidden'],[1900,'normal'],[2170,'hidden']],crumble:[1,4,6]},
+  {length:2450,platforms:[[0,390,215],[275,365,200],[535,390,200],[795,350,200],[1055,390,200],[1315,360,200],[1575,390,200],[1835,350,200],[2095,390,200],[2355,390,180]],spikes:[[295,'hidden'],[555,'moving'],[815,'hidden'],[1075,'normal'],[1335,'moving'],[1595,'hidden'],[1855,'normal'],[2115,'moving'],[2370,'hidden']],crumble:[1,3,5,7]}
+ ];
+ const layout=layouts[(n-1)%layouts.length];
+ goalX=layout.length;
+ layout.platforms.forEach((v,i)=>world.push({x:v[0],y:v[1],w:v[2],crumble:layout.crumble.includes(i),crumbling:false,timer:0}));
+ layout.spikes.forEach(([x,type])=>hazards.push({x,y:world.find(p=>x>=p.x&&x<p.x+p.w)?.y||390,w:38,hidden:type==='hidden',triggered:type!=='hidden',moving:type==='moving',baseX:x,range:type==='moving'?58:0,dir:1,speed:1.5+Math.min(n*.08,1.5)}));
+ objective='Atravesse as armadilhas e entre pela porta de saída';
  overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;
 }
 function nextLevel(){stars+=got;startLevel(level+1)}
 function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
 function fail(){lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" data-action="restart">Jogar novamente</button><button class="action secondary" onclick="showMenu()">Escolher personagem</button>`;}else{player.x=Math.max(35,camera+55);player.y=260;player.vy=0;}stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawAnimal(x,y){
+ // Sprite pixel art próprio: cabeça, tronco, braços, pernas e detalhes.
+ const palettes=[
+  {body:'#d8d3c9',head:'#eee9df',ear:'#f3a6b6',feet:'#eee9df'},
+  {body:'#9b5a32',head:'#b87543',ear:'#704126',feet:'#704126'},
+  {body:'#d86b2d',head:'#ef8a3e',ear:'#9f4327',feet:'#f4d9b4'},
+  {body:'#4b9cda',head:'#79c8f2',ear:'#2875b2',feet:'#f0b94b'},
+  {body:'#4c9b56',head:'#70c878',ear:'#34743e',feet:'#e2c66d'}
+ ];
+ const c=palettes[chosen]||palettes[0];
+ const px=(a,b,w,h,col)=>rect(x+a,y+b,w,h,col);
+ // sombra
+ px(5,46,31,4,'#17132e');
+ // pernas e pés
+ px(10,34,8,12,c.body);px(25,34,8,12,c.body);
+ px(7,44,13,5,c.feet);px(23,44,13,5,c.feet);
+ // tronco
+ px(8,20,25,19,c.body);px(5,25,31,11,c.body);
+ // braços
+ px(2,23,7,15,c.body);px(32,23,7,15,c.body);
+ // cabeça
+ px(8,5,26,23,c.head);px(5,10,32,15,c.head);
+ // orelhas / detalhes de silhueta
+ if(chosen===0){px(10,-10,8,19,c.head);px(24,-13,8,22,c.head);px(12,-7,4,13,c.ear);px(26,-10,4,15,c.ear);}
+ else if(chosen===1){px(8,0,8,9,c.head);px(27,0,8,9,c.head);px(29,19,10,7,c.ear);}
+ else if(chosen===2){px(8,-5,10,16,c.ear);px(25,-5,10,16,c.ear);px(31,23,11,6,c.ear);}
+ else if(chosen===3){px(29,18,13,7,c.ear);px(2,18,8,6,c.ear);}
+ else {px(1,18,10,9,c.ear);px(30,18,10,9,c.ear);}
+ // focinho e olhos
+ px(27,15,4,4,'#21172e');px(12,15,4,4,'#21172e');px(18,22,7,4,'#fff');
+}
 function draw(){
  ctx.clearRect(0,0,900,480);
- let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#211943');g.addColorStop(1,'#51316e');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
- ctx.fillStyle='#8c6ac1';
- for(let i=0;i<8;i++){let bx=(i*170-camera*.25)%1050;ctx.fillRect(bx,110+(i%3)*32,65,18);ctx.fillRect(bx+20,92+(i%3)*32,35,18);}
+ let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#17152b');g.addColorStop(1,'#29243d');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
+ // decoração discreta em pixel art
+ ctx.fillStyle='#403956';for(let i=0;i<8;i++){const bx=(i*170-camera*.18)%1050;ctx.fillRect(bx,110+(i%3)*34,62,14);}
  ctx.save();ctx.translate(-camera,0);
  world.forEach(p=>{
   if(p.crumbling)return;
-  rect(p.x,p.y,p.w,500-p.y,p.crumbling?'#a34f59':'#65508b');
-  rect(p.x,p.y,p.w,13,p.crumbling?'#ff9b62':'#80ed61');
-  rect(p.x,p.y+13,p.w,5,'#3d9e4c');
+  rect(p.x,p.y,p.w,500-p.y,'#554d65');rect(p.x,p.y,p.w,9,'#b8b1c8');rect(p.x,p.y+9,p.w,5,'#383248');
  });
  hazards.forEach(h=>{
   if(h.hidden&&!h.triggered)return;
-  ctx.fillStyle='#ff4e68';ctx.beginPath();ctx.moveTo(h.x,h.y+25);ctx.lineTo(h.x+17,h.y-7);ctx.lineTo(h.x+34,h.y+25);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#f04b58';ctx.beginPath();ctx.moveTo(h.x,h.y+4);ctx.lineTo(h.x+19,h.y-29);ctx.lineTo(h.x+38,h.y+4);ctx.closePath();ctx.fill();
+  rect(h.x+15,h.y-2,8,6,'#ff9a9f');
  });
- // Porta de saída grande e visível.
- rect(goalX,285,58,105,'#f4c84b');rect(goalX+8,295,42,95,'#7a4b9b');rect(goalX+38,340,5,5,'#ffe58a');
- // Personagem centralizado dentro da área de colisão para não aparecer cortado.
- ctx.font='48px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
- ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillText(animals[chosen][1],player.x+player.w/2,player.y+player.h/2);
+ // porta de saída clássica
+ rect(goalX,286,58,104,'#e9d26a');rect(goalX+8,294,42,96,'#5d526d');rect(goalX+39,341,5,5,'#f8e9a5');
+ drawAnimal(player.x,player.y);
  ctx.restore();
  ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
- ctx.fillText(`Fase ${level}: chegue à porta!`,18,30);
+ ctx.fillText(`FASE ${level}`,18,28);ctx.fillText('ENCONTRE A PORTA',18,52);
 }
 function update(){
  if(playing){
-  const speed=4.5;
+  const speed=4.2;
   player.vx=(keys.right?speed:0)-(keys.left?speed:0);player.x+=player.vx;
-  player.vy+=.58;player.y+=player.vy;player.on=false;
+  player.vy=Math.min(player.vy+.58,14);player.y+=player.vy;player.on=false;
   const foot=player.y+player.h;
   for(const p of world){
    if(p.crumbling)continue;
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){
     player.y=p.y-player.h;player.vy=0;player.on=true;
-    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=28;}
+    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=34;}
    }
   }
-  for(const p of world){if(p.crumbling&&p.timer>0)p.timer--;}
+  for(const p of world){if(p.crumbling&&p.timer>0){p.timer--;if(p.timer===0)p.crumbling=true;}}
   for(const h of hazards){
-   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-45)h.triggered=true;
+   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-52)h.triggered=true;
    if(h.moving){h.x+=h.dir*h.speed;if(h.x>h.baseX+h.range||h.x<h.baseX-h.range)h.dir*=-1;}
-   if((!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y+3){fail();break;}
+   if((!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y-25&&player.y<h.y+12){fail();break;}
   }
-  if((keys.jump||keys.up)&&player.on){player.vy=-12;player.on=false;}
-  camera=Math.max(0,player.x-250);
+  if((keys.jump||keys.up)&&player.on){player.vy=-12.5;player.on=false;}
+  camera=Math.max(0,Math.min(goalX-700,player.x-260));
   if(player.y>520){fail();}
   if(player.x+player.w>goalX){objectiveScreen();}
  }
