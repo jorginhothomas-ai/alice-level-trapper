@@ -42,11 +42,18 @@ const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinh
 let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false;
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" data-pick="${i}"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases sem fim, desafios novos e objetivos em cada etapa.</p>`;}
-window.pick=i=>{chosen=i;startLevel(1)};
-overlay.addEventListener('click',e=>{
- const card=e.target.closest('[data-pick]');
- if(card){pick(Number(card.dataset.pick));return;}
- const action=e.target.closest('[data-action]')?.dataset.action;
+window.pick=i=>{
+ chosen=Number(i);
+ startLevel(1);
+};
+panel.addEventListener('click',e=>{
+ const card=e.target.closest('button[data-pick]');
+ if(card){
+   e.preventDefault();
+   window.pick(card.dataset.pick);
+   return;
+ }
+ const action=e.target.closest('button[data-action]')?.dataset.action;
  if(action==='next')nextLevel();
  if(action==='menu')showMenu();
  if(action==='restart'){lives=3;stars=0;startLevel(1);}
