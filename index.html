@@ -83,6 +83,8 @@ function makeGeneratedStage(n){
   }
   previousY=y;x+=width;segment++;
  }
+ // Garante piso sob a porta de saída mesmo quando o último vão chega ao limite.
+ if(!p.length||p[p.length-1][0]+p[p.length-1][2]<900)p.push([Math.min(820,Math.max(0,x-80)),previousY,Math.max(80,900-Math.min(820,Math.max(0,x-80))),'safe']);
  // Adiciona um desafio especial diferente em cada fase, sem copiar layouts anteriores.
  const special=['flip','warp','gravity','spring','hidden','pop','saw','moving','wall'];
  if(n%3===0)h.push([330+Math.floor(rnd()*360),special[(n+worldIndex)%special.length],400]);
