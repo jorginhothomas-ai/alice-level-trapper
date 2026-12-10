@@ -127,7 +127,7 @@ function draw(){
  ctx.fillStyle='#403956';for(let i=0;i<8;i++){const bx=(i*170-camera*.18)%1050;ctx.fillRect(bx,110+(i%3)*34,62,14);}
  ctx.save();ctx.translate(-camera,0);
  world.forEach(p=>{
-  if((p.crumbling&&p.timer<=0)||(p.kind==='fake'&&p.drop>=22))return;
+  if((p.crumbling&&p.timer<=0)||(p.kind==='fake'&&p.drop>=70))return;
   const py=p.y+(p.drop||0),fake=p.kind==='fake';
   // Plataformas falsas têm a mesma aparência das verdadeiras: sem rachaduras ou aviso visual.
   rect(p.x,py,p.w,500-py,'#554d65');
@@ -169,7 +169,7 @@ function tick(){
   for(const p of world){
    if(p.crumbling&&p.timer>0)p.timer--;
    if(p.kind==='fake'&&p.triggered&&p.timer>0)p.timer--;
-   else if(p.kind==='fake'&&p.triggered&&p.timer<=0)p.drop=Math.min(22,p.drop+1);
+   else if(p.kind==='fake'&&p.triggered&&p.timer<=0)p.drop=Math.min(70,p.drop+3.5);
   }
   if(player.jumpBuffer>0)player.jumpBuffer--;if(player.jumpBuffer>0&&player.coyote>0){player.vy=-12.2;player.on=false;player.coyote=0;player.jumpBuffer=0;}
   if(!keys.jump&&player.vy< -4)player.vy=-4;if(player.invuln>0)player.invuln--;
