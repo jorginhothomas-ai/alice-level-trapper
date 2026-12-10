@@ -58,6 +58,17 @@ const stages=[
  {name:'Wraparound',hint:'As bordas podem enganar.',p:[[0,400,900,'safe']],gaps:[],h:[[420,'pop'],[690,'moving']]},
  {name:'Final',hint:'Todas as pegadinhas juntas!',p:[[0,400,190,'safe'],[235,400,125,'fake'],[410,350,125,'crumble'],[585,400,125,'safe'],[760,400,140,'safe']],gaps:[],h:[[280,'hidden'],[465,'moving'],[650,'pop'],[800,'hidden']]}
 ];
+// Expande a campanha para 240 fases, organizadas em 3 mundos de 80.
+// As fases extras reutilizam os diferentes tipos de desafios já implementados.
+const originalStages=stages.slice();
+const worldNames=['Mundo 1','Mundo 2','Mundo 3'];
+for(let i=16;i<240;i++){
+ const template=originalStages[(i-16)%15];
+ const stage=JSON.parse(JSON.stringify(template));
+ stage.name=worldNames[Math.floor(i/80)]+' · '+template.name+' '+(i+1);
+ stage.hint='Fase '+(i+1)+' de 240 — '+template.hint;
+ stages.push(stage);
+}
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML='<h2>🐰 Alice Level Trapper</h2><p>Chegue à porta. Desconfie do chão, dos espinhos e até da saída!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p>';}
 function resetStage(){
  const s=stages[Math.min(level-1,stages.length-1)];
@@ -69,8 +80,8 @@ function resetStage(){
  coins=(s.c||[]).map(x=>({x,y:355,got:false}));
  camera=0;gravityDir=1;controlFlip=false;slippery=false;deathLock=0;toast=s.hint;toastTimer=150;
 }
-function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 16 · ⭐ '+stars;}
-function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<16){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 16 fases do Alice Level Trapper.</p><button class="action" data-action="again">Jogar novamente</button>';}}
+function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}
+function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<240){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 240 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start'||a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function drawPlayer(){const x=player.x,y=player.y;rect(x+7,y+15,18,25,'#f0c6a0');rect(x+5,y+35,8,11,'#eee');rect(x+20,y+35,8,11,'#eee');rect(x+5,y+2,22,19,'#f3d6bd');rect(x+8,y-8,5,13,'#f3d6bd');rect(x+20,y-10,5,15,'#f3d6bd');rect(x+10,y+9,3,3,'#241b32');rect(x+21,y+9,3,3,'#241b32');}
