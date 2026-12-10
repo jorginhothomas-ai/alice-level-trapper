@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Alice Level Trapper</title>
+<style>
+:root{--ink:#17132e;--panel:#28204b;--gold:#ffd447;--mint:#83ef69}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#3c2867,#100d23 70%);color:#fff;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center;min-height:100vh}
+#app{width:min(100%,980px);padding:14px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:clamp(22px,4vw,34px);margin:0;color:var(--gold);text-shadow:3px 3px #5a287c}
+.pill{background:#292149;border:2px solid #8060bb;border-radius:14px;padding:7px 12px;font-weight:700}
+#gamebox{position:relative;border:4px solid #9b6de0;border-radius:18px;overflow:hidden;background:#171332;box-shadow:0 12px 35px #0008}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+#overlay{position:absolute;inset:0;background:#100d23df;display:flex;align-items:center;justify-content:center;padding:16px}
+.panel{width:min(700px,100%);max-height:100%;overflow:auto;background:#29204c;border:3px solid #a77cf0;border-radius:18px;padding:18px;text-align:center;box-shadow:0 8px 25px #0008}
+.panel h2{color:var(--gold);margin:0 0 8px;font-size:clamp(22px,4vw,30px)}
+.panel p{margin:7px 0 14px;color:#eee}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.card{background:#3a3061;border:2px solid #7660a9;border-radius:13px;padding:10px 4px;cursor:pointer;color:white;font-weight:700;min-width:0}
+.card:focus,.card:hover{border-color:var(--gold);background:#51417e}
+.animal{font-size:clamp(28px,6vw,46px);display:block}
+button{font:inherit}
+.action{background:var(--gold);color:#25163d;border:0;border-radius:12px;padding:11px 18px;font-weight:900;cursor:pointer;margin:5px}
+.secondary{background:#55447f;color:white}
+#help{font-size:13px;color:#d8cfee;text-align:center}
+.controls{display:flex;justify-content:space-between;gap:12px}
+.pad{display:flex;gap:10px}
+.ctrl{width:68px;height:54px;border:2px solid #a98be5;background:#302553;color:#fff;border-radius:14px;font-size:25px;font-weight:900;touch-action:none}
+@media(max-width:520px){#app{padding:8px}.cards{grid-template-columns:repeat(3,1fr)}.ctrl{width:62px}}
+</style></head>
+<body><main id="app">
+<header><h1>🐰 Alice Level Trapper</h1><div class="pill" id="stats">Fase 1 · ⭐ 0 · ❤️ 3</div></header>
+<div id="gamebox"><canvas id="game" width="900" height="480" aria-label="Jogo de plataforma"></canvas>
+<div id="overlay"><section class="panel" id="panel"></section></div></div>
+<div class="controls"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><button class="ctrl" id="jump">⬆</button></div>
+<div id="help">Computador: A/D ou ←/→ para andar · Espaço ou ↑ para pular. Celular: use os botões.</div>
+</main>
+<script>
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay=document.querySelector('#overlay'),panel=document.querySelector('#panel'),stats=document.querySelector('#stats');
+const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinho','🐦'],['Tartaruga','🐢']];
+let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false;
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" onclick="pick(${i})"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases sem fim, desafios novos e objetivos em cada etapa.</p>`;}
+window.pick=i=>{chosen=i;startLevel(1)};
+function startLevel(n){level=n;got=0;won=false;playing=true;player={x:70,y:300,vx:0,vy:0,w:36,h:42,on:false};camera=0;world=[];coins=[];hazards=[];
+let length=1700+Math.min(n*90,1500),x=0;
+while(x<length){let w=rand(150,260),gap=x===0?0:rand(55,105);x+=gap;world.push({x,y:rand(330,385),w});if(x>100&&Math.random()<.75)coins.push({x:x+rand(35,Math.max(40,w-30)),y:rand(230,300),taken:false});if(x>180&&Math.random()<.62)hazards.push({x:x+rand(65,Math.max(70,w-25)),y:world[world.length-1].y-25,w:30});x+=w;}
+goalX=length;objective=n%3===1?'Colete 5 estrelas e chegue à bandeira':n%3===2?'Atravesse o caminho sem perder vidas':'Colete 8 estrelas e encontre a saída';
+overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
+function nextLevel(){stars+=got;startLevel(level+1)}
+function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" onclick="nextLevel()">Próxima fase ➜</button><button class="action secondary" onclick="showMenu()">Trocar personagem</button>`;}
+function fail(){lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" onclick="lives=3;stars=0;startLevel(1)">Jogar novamente</button><button class="action secondary" onclick="showMenu()">Escolher personagem</button>`;}else{player.x=Math.max(35,camera+55);player.y=260;player.vy=0;}stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function draw(){ctx.clearRect(0,0,900,480);let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#211943');g.addColorStop(1,'#51316e');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
+ctx.fillStyle='#8c6ac1';for(let i=0;i<8;i++){let bx=(i*170-camera*.25)%1050;ctx.fillRect(bx,110+(i%3)*32,65,18);ctx.fillRect(bx+20,92+(i%3)*32,35,18);}
+ctx.save();ctx.translate(-camera,0);
+world.forEach(p=>{rect(p.x,p.y,p.w,500-p.y,'#65508b');rect(p.x,p.y,p.w,13,'#80ed61');rect(p.x,p.y+13,p.w,5,'#3d9e4c')});
+hazards.forEach(h=>{rect(h.x,h.y,10,25,'#ff4e68');rect(h.x+10,h.y-5,10,30,'#ff4e68');rect(h.x+20,h.y,10,25,'#ff4e68')});
+coins.forEach(c=>{if(!c.taken){ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(c.x,c.y,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff2a0';ctx.fillRect(c.x-2,c.y-6,4,12)}});
+rect(goalX,260,22,120,'#ffd447');rect(goalX+20,260,48,25,'#ff6c6c');
+ctx.font='36px sans-serif';ctx.fillText(animals[chosen][1],player.x,player.y+35);
+ctx.restore();
+ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText(`Objetivo: ${objective}`,18,30);ctx.fillText(`Estrelas: ${got}`,18,58);}
+function update(){if(playing){let speed=4.5;player.vx=(keys.right?speed:0)-(keys.left?speed:0);player.x+=player.vx;player.vy+=.58;player.y+=player.vy;player.on=false;
+let foot=player.y+player.h;for(const p of world){if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true;}}
+if((keys.jump||keys.up)&&player.on){player.vy=-12;player.on=false;}
+for(const h of hazards){if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y){fail();break;}}
+for(const c of coins){if(!c.taken&&Math.abs(player.x+18-c.x)<24&&Math.abs(player.y+20-c.y)<28){c.taken=true;got++;}}
+camera=Math.max(0,player.x-250);if(player.y>520||player.x<camera-40)fail();if(player.x>goalX){objectiveScreen();}}
+stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}draw();requestAnimationFrame(update);}
+function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
+bind('left','left');bind('right','right');bind('jump','jump');
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key))keys.jump=true;});
+document.addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if([' ','ArrowUp','w','W'].includes(e.key))keys.jump=false;});
+showMenu();update();
+</script></body></html>
