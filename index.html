@@ -153,10 +153,10 @@ function update(){
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&foot>=py&&player.vy>=0){
     player.y=py-player.h;player.vy=0;player.on=true;
     if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=Math.max(18,36-level*1.4);toast='CORRA!';toastTimer=35;}
-    if(p.kind==='fake'&&p.drop===0){p.drop=1;toast='CHÃO FALSO!';toastTimer=42;}
+    if(p.kind==='fake'&&p.drop===0){p.drop=1;toast='CHÃO FALSO!';toastTimer=42;}if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=player.x;toast='CHECKPOINT!';toastTimer=55;}
    }
   }
-  if(player.on){player.coyote=8;if(player.x-checkpointX>430){checkpointX=player.x;toast='CHECKPOINT!';toastTimer=55;}}else player.coyote=Math.max(0,player.coyote-1);
+  if(player.on)player.coyote=8;else player.coyote=Math.max(0,player.coyote-1);
   for(const p of world){if(p.crumbling&&p.timer>0)p.timer--;if(p.kind==='fake'&&p.drop>0)p.drop=Math.min(22,p.drop+Math.max(1,level*.45));}
   if(player.jumpBuffer>0)player.jumpBuffer--;if(player.jumpBuffer>0&&player.coyote>0){player.vy=-12.2;player.on=false;player.coyote=0;player.jumpBuffer=0;}
   if(!keys.jump&&player.vy< -4)player.vy=-4;if(player.invuln>0)player.invuln--;
