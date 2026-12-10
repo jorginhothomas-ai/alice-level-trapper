@@ -61,19 +61,22 @@ panel.addEventListener('click',e=>{
 function startLevel(n){
  level=n;got=0;won=false;playing=true;
  player={x:70,y:330,vx:0,vy:0,w:40,h:50,on:false};camera=0;world=[];coins=[];hazards=[];
- // Fases desenhadas à mão, com caminhos e armadilhas em posições previsíveis,
- // mas com surpresas diferentes em cada etapa.
+ // Oito fases artesanais: cada uma ensina uma pegadinha nova e combina as anteriores.
  const layouts=[
-  {length:2070,platforms:[[0,390,270],[325,390,235],[615,390,250],[920,390,230],[1205,390,260],[1520,390,250],[1820,390,250]],spikes:[[355,'hidden'],[700,'normal'],[1000,'hidden'],[1570,'normal']],crumble:[3]},
-  {length:2200,platforms:[[0,390,235],[295,370,215],[570,390,210],[850,360,220],[1135,390,215],[1415,370,220],[1705,390,220],[1990,390,220]],spikes:[[325,'hidden'],[620,'normal'],[900,'hidden'],[1180,'moving'],[1470,'normal'],[1750,'hidden']],crumble:[2,5]},
-  {length:2350,platforms:[[0,390,220],[280,365,205],[545,390,205],[810,355,210],[1080,390,205],[1345,365,205],[1610,390,205],[1875,355,205],[2140,390,220]],spikes:[[305,'hidden'],[570,'moving'],[835,'hidden'],[1105,'normal'],[1370,'moving'],[1635,'hidden'],[1900,'normal'],[2170,'hidden']],crumble:[1,4,6]},
-  {length:2450,platforms:[[0,390,215],[275,365,200],[535,390,200],[795,350,200],[1055,390,200],[1315,360,200],[1575,390,200],[1835,350,200],[2095,390,200],[2355,390,180]],spikes:[[295,'hidden'],[555,'moving'],[815,'hidden'],[1075,'normal'],[1335,'moving'],[1595,'hidden'],[1855,'normal'],[2115,'moving'],[2370,'hidden']],crumble:[1,3,5,7]}
+  {length:2050,platforms:[[0,390,280,'safe'],[340,390,220,'safe'],[620,390,240,'fake'],[920,390,230,'safe'],[1210,390,230,'safe'],[1510,390,230,'crumble'],[1810,390,240,'safe']],spikes:[[370,'hidden'],[710,'normal'],[1010,'hidden'],[1570,'normal']]},
+  {length:2180,platforms:[[0,390,230,'safe'],[290,370,210,'safe'],[560,390,210,'fake'],[830,360,220,'safe'],[1110,390,210,'crumble'],[1380,370,210,'safe'],[1650,390,210,'fake'],[1920,390,240,'safe']],spikes:[[315,'hidden'],[610,'normal'],[875,'hidden'],[1150,'moving'],[1420,'normal'],[1690,'hidden']]},
+  {length:2280,platforms:[[0,390,220,'safe'],[275,365,205,'fake'],[540,390,205,'safe'],[805,355,205,'crumble'],[1070,390,205,'safe'],[1335,365,205,'fake'],[1600,390,205,'safe'],[1865,355,205,'crumble'],[2130,390,210,'safe']],spikes:[[300,'hidden'],[565,'moving'],[830,'hidden'],[1095,'normal'],[1360,'pop'],[1625,'hidden'],[1890,'moving']]},
+  {length:2400,platforms:[[0,390,210,'safe'],[265,365,195,'fake'],[520,390,195,'safe'],[775,350,195,'crumble'],[1030,390,195,'fake'],[1285,360,195,'safe'],[1540,390,195,'crumble'],[1795,350,195,'fake'],[2050,390,195,'safe'],[2305,390,160,'safe']],spikes:[[285,'hidden'],[540,'pop'],[795,'moving'],[1050,'hidden'],[1305,'normal'],[1560,'pop'],[1815,'moving'],[2070,'hidden']]},
+  {length:2500,platforms:[[0,390,205,'safe'],[260,355,185,'fake'],[505,390,185,'crumble'],[750,345,185,'safe'],[995,390,185,'fake'],[1240,355,185,'crumble'],[1485,390,185,'safe'],[1730,345,185,'fake'],[1975,390,185,'crumble'],[2220,355,260,'safe']],spikes:[[280,'pop'],[525,'hidden'],[770,'moving'],[1015,'pop'],[1260,'hidden'],[1505,'moving'],[1750,'pop'],[1995,'hidden'],[2240,'normal']]},
+  {length:2600,platforms:[[0,390,200,'safe'],[250,360,180,'fake'],[490,390,180,'crumble'],[730,340,180,'fake'],[970,390,180,'safe'],[1210,350,180,'crumble'],[1450,390,180,'fake'],[1690,340,180,'crumble'],[1930,390,180,'fake'],[2170,350,180,'safe'],[2410,390,190,'safe']],spikes:[[270,'hidden'],[510,'moving'],[750,'pop'],[990,'hidden'],[1230,'moving'],[1470,'pop'],[1710,'hidden'],[1950,'moving'],[2190,'pop'],[2430,'hidden']]},
+  {length:2720,platforms:[[0,390,195,'safe'],[245,350,175,'fake'],[480,390,175,'crumble'],[715,335,175,'fake'],[950,390,175,'crumble'],[1185,350,175,'safe'],[1420,390,175,'fake'],[1655,335,175,'crumble'],[1890,390,175,'fake'],[2125,350,175,'crumble'],[2360,390,175,'fake'],[2595,390,125,'safe']],spikes:[[265,'pop'],[500,'hidden'],[735,'moving'],[970,'pop'],[1205,'hidden'],[1440,'moving'],[1675,'pop'],[1910,'hidden'],[2145,'moving'],[2380,'pop'],[2615,'hidden']]},
+  {length:2850,platforms:[[0,390,190,'safe'],[240,350,165,'fake'],[465,390,165,'crumble'],[690,330,165,'fake'],[915,390,165,'crumble'],[1140,345,165,'fake'],[1365,390,165,'safe'],[1590,330,165,'crumble'],[1815,390,165,'fake'],[2040,345,165,'crumble'],[2265,390,165,'fake'],[2490,345,165,'crumble'],[2715,390,135,'safe']],spikes:[[255,'hidden'],[480,'pop'],[705,'moving'],[930,'hidden'],[1155,'pop'],[1380,'moving'],[1605,'hidden'],[1830,'pop'],[2055,'moving'],[2280,'hidden'],[2505,'pop'],[2730,'moving']]}
  ];
- const layout=layouts[(n-1)%layouts.length];
+ const layout=layouts[Math.min(n-1,layouts.length-1)];
  goalX=layout.length;
- layout.platforms.forEach((v,i)=>world.push({x:v[0],y:v[1],w:v[2],crumble:layout.crumble.includes(i),crumbling:false,timer:0}));
- layout.spikes.forEach(([x,type])=>hazards.push({x,y:world.find(p=>x>=p.x&&x<p.x+p.w)?.y||390,w:38,hidden:type==='hidden',triggered:type!=='hidden',moving:type==='moving',baseX:x,range:type==='moving'?58:0,dir:1,speed:1.5+Math.min(n*.08,1.5)}));
- objective='Atravesse as armadilhas e entre pela porta de saída';
+ layout.platforms.forEach(v=>world.push({x:v[0],y:v[1],w:v[2],kind:v[3],crumble:v[3]==='crumble',crumbling:false,timer:0,drop:0}));
+ layout.spikes.forEach(([x,type])=>hazards.push({x,y:world.find(p=>x>=p.x&&x<p.x+p.w)?.y||390,w:38,hidden:type==='hidden'||type==='pop',pop:type==='pop',triggered:type!=='hidden'&&type!=='pop',moving:type==='moving',baseX:x,range:type==='moving'?48+Math.min(n*3,45):0,dir:1,speed:1.35+Math.min(n*.18,2.4)}));
+ objective='Chegue à porta sem cair nas armadilhas surpresa';
  overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;
 }
 function nextLevel(){stars+=got;startLevel(level+1)}
@@ -146,9 +149,12 @@ function update(){
     if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=34;}
    }
   }
-  for(const p of world){if(p.crumbling&&p.timer>0){p.timer--;if(p.timer===0)p.crumbling=true;}}
+  for(const p of world){
+   if(p.crumbling&&p.timer>0)p.timer--;
+   if(p.kind==='fake'&&p.drop>0)p.drop=Math.min(22,p.drop+Math.max(1,level*.45));
+  }
   for(const h of hazards){
-   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-52)h.triggered=true;
+   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-(h.pop?105:52))h.triggered=true;
    if(h.moving){h.x+=h.dir*h.speed;if(h.x>h.baseX+h.range||h.x<h.baseX-h.range)h.dir*=-1;}
    if((!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y-25&&player.y<h.y+12){fail();break;}
   }
