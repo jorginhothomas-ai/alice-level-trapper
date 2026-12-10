@@ -41,16 +41,24 @@ const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay
 const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinho','🐦'],['Tartaruga','🐢']];
 let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false;
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" onclick="pick(${i})"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases sem fim, desafios novos e objetivos em cada etapa.</p>`;}
+function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" data-pick="${i}"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases sem fim, desafios novos e objetivos em cada etapa.</p>`;}
 window.pick=i=>{chosen=i;startLevel(1)};
+overlay.addEventListener('click',e=>{
+ const card=e.target.closest('[data-pick]');
+ if(card){pick(Number(card.dataset.pick));return;}
+ const action=e.target.closest('[data-action]')?.dataset.action;
+ if(action==='next')nextLevel();
+ if(action==='menu')showMenu();
+ if(action==='restart'){lives=3;stars=0;startLevel(1);}
+});
 function startLevel(n){level=n;got=0;won=false;playing=true;player={x:70,y:300,vx:0,vy:0,w:36,h:42,on:false};camera=0;world=[];coins=[];hazards=[];
 let length=1700+Math.min(n*90,1500),x=0;
 while(x<length){let w=rand(150,260),gap=x===0?0:rand(55,105);x+=gap;world.push({x,y:rand(330,385),w});if(x>100&&Math.random()<.75)coins.push({x:x+rand(35,Math.max(40,w-30)),y:rand(230,300),taken:false});if(x>180&&Math.random()<.62)hazards.push({x:x+rand(65,Math.max(70,w-25)),y:world[world.length-1].y-25,w:30});x+=w;}
 goalX=length;objective=n%3===1?'Colete 5 estrelas e chegue à bandeira':n%3===2?'Atravesse o caminho sem perder vidas':'Colete 8 estrelas e encontre a saída';
 overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
 function nextLevel(){stars+=got;startLevel(level+1)}
-function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" onclick="nextLevel()">Próxima fase ➜</button><button class="action secondary" onclick="showMenu()">Trocar personagem</button>`;}
-function fail(){lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" onclick="lives=3;stars=0;startLevel(1)">Jogar novamente</button><button class="action secondary" onclick="showMenu()">Escolher personagem</button>`;}else{player.x=Math.max(35,camera+55);player.y=260;player.vy=0;}stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
+function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
+function fail(){lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" data-action="restart">Jogar novamente</button><button class="action secondary" onclick="showMenu()">Escolher personagem</button>`;}else{player.x=Math.max(35,camera+55);player.y=260;player.vy=0;}stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function draw(){ctx.clearRect(0,0,900,480);let g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#211943');g.addColorStop(1,'#51316e');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
 ctx.fillStyle='#8c6ac1';for(let i=0;i<8;i++){let bx=(i*170-camera*.25)%1050;ctx.fillRect(bx,110+(i%3)*32,65,18);ctx.fillRect(bx+20,92+(i%3)*32,35,18);}
