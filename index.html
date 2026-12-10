@@ -77,13 +77,35 @@ rect(goalX,260,22,120,'#ffd447');rect(goalX+20,260,48,25,'#ff6c6c');
 ctx.font='36px sans-serif';ctx.fillText(animals[chosen][1],player.x,player.y+35);
 ctx.restore();
 ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText(`Objetivo: ${objective}`,18,30);ctx.fillText(`Estrelas: ${got}`,18,58);}
-function update(){if(playing){let speed=4.5;player.vx=(keys.right?speed:0)-(keys.left?speed:0);player.x+=player.vx;player.vy+=.58;player.y+=player.vy;player.on=false;
-let foot=player.y+player.h;for(const p of world){if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true;}}
-if((keys.jump||keys.up)&&player.on){player.vy=-12;player.on=false;}
-for(const h of hazards){if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y){fail();break;}}
-for(const c of coins){if(!c.taken&&Math.abs(player.x+18-c.x)<24&&Math.abs(player.y+20-c.y)<28){c.taken=true;got++;}}
-camera=Math.max(0,player.x-250);if(player.y>520||player.x<camera-40)fail();if(player.x>goalX){objectiveScreen();}}
-stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}draw();requestAnimationFrame(update);}
+function update(){
+ if(playing){
+  const speed=4.5;
+  player.vx=(keys.right?speed:0)-(keys.left?speed:0);
+  player.x+=player.vx;
+  player.vy+=.58;
+  player.y+=player.vy;
+  player.on=false;
+  const foot=player.y+player.h;
+  for(const p of world){
+   if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){
+    player.y=p.y-player.h;player.vy=0;player.on=true;
+   }
+  }
+  if((keys.jump||keys.up)&&player.on){player.vy=-12;player.on=false;}
+  for(const h of hazards){
+   if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y){fail();break;}
+  }
+  for(const c of coins){
+   if(!c.taken&&Math.abs(player.x+18-c.x)<24&&Math.abs(player.y+20-c.y)<28){c.taken=true;got++;}
+  }
+  camera=Math.max(0,player.x-250);
+  if(player.y>520||player.x<camera-40)fail();
+  if(player.x>goalX)objectiveScreen();
+ }
+ stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;
+ draw();
+ requestAnimationFrame(update);
+}
 function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
 bind('left','left');bind('right','right');bind('jump','jump');
 document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key))keys.jump=true;});
