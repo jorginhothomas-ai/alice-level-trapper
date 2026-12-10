@@ -39,7 +39,7 @@ button{font:inherit}
 <script>
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay=document.querySelector('#overlay'),panel=document.querySelector('#panel'),stats=document.querySelector('#stats');
 const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinho','🐦'],['Tartaruga','🐢']];
-let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false;
+let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false,coyote:0,jumpBuffer:0,invuln:0},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false,checkpointX=70,toast='',toastTimer=0;
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" data-pick="${i}"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases sem fim, desafios novos e objetivos em cada etapa.</p>`;}
 window.pick=i=>{
@@ -60,7 +60,7 @@ panel.addEventListener('click',e=>{
 });
 function startLevel(n){
  level=n;got=0;won=false;playing=true;
- player={x:70,y:330,vx:0,vy:0,w:40,h:50,on:false};camera=0;world=[];coins=[];hazards=[];
+ player={x:70,y:330,vx:0,vy:0,w:40,h:50,on:false,coyote:0,jumpBuffer:0,invuln:0};camera=0;checkpointX=70;toast='';toastTimer=0;world=[];coins=[];hazards=[];
  // Oito fases artesanais: cada uma ensina uma pegadinha nova e combina as anteriores.
  const layouts=[
   {length:2050,platforms:[[0,390,280,'safe'],[340,390,220,'safe'],[620,390,240,'fake'],[920,390,230,'safe'],[1210,390,230,'safe'],[1510,390,230,'crumble'],[1810,390,240,'safe']],spikes:[[370,'hidden'],[710,'normal'],[1010,'hidden'],[1570,'normal']]},
@@ -81,7 +81,7 @@ function startLevel(n){
 }
 function nextLevel(){stars+=got;startLevel(level+1)}
 function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
-function fail(){lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" data-action="restart">Jogar novamente</button><button class="action secondary" onclick="showMenu()">Escolher personagem</button>`;}else{player.x=Math.max(35,camera+55);player.y=260;player.vy=0;}stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;}
+function fail(){if(player.invuln>0)return;lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" data-action="restart">Jogar novamente</button><button class="action secondary" data-action="menu">Escolher personagem</button>`;}else{player.x=checkpointX;const base=world.filter(p=>p.kind==='safe'&&p.x<=checkpointX&&p.x+p.w>=checkpointX).at(-1);player.y=(base?base.y:390)-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;toast='Tente novamente!';toastTimer=75;}stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawAnimal(x,y){
  // Sprite pixel art próprio: cabeça, tronco, braços, pernas e detalhes.
@@ -121,8 +121,13 @@ function draw(){
  ctx.fillStyle='#403956';for(let i=0;i<8;i++){const bx=(i*170-camera*.18)%1050;ctx.fillRect(bx,110+(i%3)*34,62,14);}
  ctx.save();ctx.translate(-camera,0);
  world.forEach(p=>{
-  if(p.crumbling&&p.timer<=0)return;
-  rect(p.x,p.y,p.w,500-p.y,'#554d65');rect(p.x,p.y,p.w,9,'#b8b1c8');rect(p.x,p.y+9,p.w,5,'#383248');
+  if((p.crumbling&&p.timer<=0)||(p.kind==='fake'&&p.drop>=22))return;
+  const py=p.y+(p.drop||0),fake=p.kind==='fake';
+  rect(p.x,py,p.w,500-py,fake?'#73534c':'#554d65');
+  rect(p.x,py,p.w,9,fake?'#d69a62':'#b8b1c8');
+  rect(p.x,py+9,p.w,5,fake?'#543b42':'#383248');
+  if(fake){rect(p.x+12,py+2,18,3,'#4b3540');rect(p.x+p.w-30,py+3,16,3,'#4b3540');}
+  if(p.kind==='crumble'&&p.crumbling){rect(p.x+8,py+15,12,3,'#d7a45b');rect(p.x+p.w-24,py+24,14,3,'#d7a45b');}
  });
  hazards.forEach(h=>{
   if(h.hidden&&!h.triggered)return;
@@ -134,41 +139,39 @@ function draw(){
  drawAnimal(player.x,player.y);
  ctx.restore();
  ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
- ctx.fillText(`FASE ${level}`,18,28);ctx.fillText('ENCONTRE A PORTA',18,52);
+ ctx.fillText(`FASE ${level}`,18,28);ctx.fillText('ENCONTRE A PORTA',18,52);if(player.invuln>0&&Math.floor(player.invuln/6)%2===0){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,900,480);}if(toastTimer>0){ctx.textAlign='center';ctx.font='bold 25px system-ui';ctx.fillStyle='#ffd447';ctx.fillText(toast,450,90);}
 }
 function update(){
  if(playing){
-  const speed=4.2;
-  player.vx=(keys.right?speed:0)-(keys.left?speed:0);player.x+=player.vx;
-  player.vy=Math.min(player.vy+.58,14);player.y+=player.vy;player.on=false;
+  const target=(keys.right?1:0)-(keys.left?1:0),maxSpeed=4.8+Math.min(level*.08,1.1);
+  player.vx+=target*.72;if(!target)player.vx*=.78;player.vx=Math.max(-maxSpeed,Math.min(maxSpeed,player.vx));
+  const oldBottom=player.y+player.h;player.x=Math.max(0,player.x+player.vx);player.vy=Math.min(player.vy+.55,14);player.y+=player.vy;player.on=false;
   const foot=player.y+player.h;
   for(const p of world){
-   if(p.crumbling&&p.timer<=0)continue;
-   if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){
-    player.y=p.y-player.h;player.vy=0;player.on=true;
-    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=34;}
+   if((p.crumbling&&p.timer<=0)||(p.kind==='fake'&&p.drop>=22))continue;
+   const py=p.y+(p.drop||0);
+   if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&foot>=py&&player.vy>=0){
+    player.y=py-player.h;player.vy=0;player.on=true;
+    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=Math.max(18,36-level*1.4);toast='CORRA!';toastTimer=35;}
+    if(p.kind==='fake'&&p.drop===0){p.drop=1;toast='CHÃO FALSO!';toastTimer=42;}
    }
   }
-  for(const p of world){
-   if(p.crumbling&&p.timer>0)p.timer--;
-   if(p.kind==='fake'&&p.drop>0)p.drop=Math.min(22,p.drop+Math.max(1,level*.45));
-  }
+  if(player.on){player.coyote=8;if(player.x-checkpointX>430){checkpointX=player.x;toast='CHECKPOINT!';toastTimer=55;}}else player.coyote=Math.max(0,player.coyote-1);
+  for(const p of world){if(p.crumbling&&p.timer>0)p.timer--;if(p.kind==='fake'&&p.drop>0)p.drop=Math.min(22,p.drop+Math.max(1,level*.45));}
+  if(player.jumpBuffer>0)player.jumpBuffer--;if(player.jumpBuffer>0&&player.coyote>0){player.vy=-12.2;player.on=false;player.coyote=0;player.jumpBuffer=0;}
+  if(!keys.jump&&player.vy< -4)player.vy=-4;if(player.invuln>0)player.invuln--;
   for(const h of hazards){
-   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-(h.pop?105:52))h.triggered=true;
+   if(h.hidden&&!h.triggered&&player.x+player.w>h.x-(h.pop?105:52)){h.triggered=true;toast='ARMADILHA!';toastTimer=28;}
    if(h.moving){h.x+=h.dir*h.speed;if(h.x>h.baseX+h.range||h.x<h.baseX-h.range)h.dir*=-1;}
-   if((!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y-25&&player.y<h.y+12){fail();break;}
+   if(player.invuln===0&&(!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y-25&&player.y<h.y+12){fail();break;}
   }
-  if((keys.jump||keys.up)&&player.on){player.vy=-12.5;player.on=false;}
-  camera=Math.max(0,Math.min(goalX-700,player.x-260));
-  if(player.y>520){fail();}
-  if(player.x+player.w>goalX){objectiveScreen();}
+  if(player.y>520)fail();if(player.x+player.w>goalX)objectiveScreen();camera=Math.max(0,Math.min(goalX-700,player.x-260));
  }
- stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;
- draw();requestAnimationFrame(update);
+ if(toastTimer>0)toastTimer--;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;draw();requestAnimationFrame(update);
 }
-function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
+function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k==='jump')player.jumpBuffer=9});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
 bind('left','left');bind('right','right');bind('jump','jump');
-document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key))keys.jump=true;});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key)){if(!keys.jump)player.jumpBuffer=9;keys.jump=true;}});
 document.addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if([' ','ArrowUp','w','W'].includes(e.key))keys.jump=false;});
 showMenu();update();
 </script></body></html>
