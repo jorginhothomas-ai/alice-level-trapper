@@ -39,7 +39,7 @@ button{font:inherit}
 <script>
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay=document.querySelector('#overlay'),panel=document.querySelector('#panel'),stats=document.querySelector('#stats');
 const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinho','🐦'],['Tartaruga','🐢']];
-let chosen=0,level=1,stars=0,player={},keys={},world=[],hazards=[],coins=[],camera=0,goalX=835,playing=false,toast='',toastTimer=0,frame=0,deathLock=0,gravityDir=1,controlFlip=false,slippery=false;
+let chosen=0,level=1,stars=0,lives=3,player={},keys={},world=[],hazards=[],coins=[],camera=0,goalX=835,playing=false,toast='',toastTimer=0,frame=0,deathLock=0,gravityDir=1,controlFlip=false,slippery=false;
 const stages=[
  {name:'Pits',hint:'O chão pode desaparecer.',p:[[0,400,900,'safe']],gaps:[[360,445]],h:[]},
  {name:'Spikes',hint:'Cuidado com os espinhos escondidos.',p:[[0,400,900,'safe']],gaps:[],h:[[300,'hidden'],[570,'pop']]},
@@ -61,7 +61,7 @@ const stages=[
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML='<h2>🐰 Alice Level Trapper</h2><p>Chegue à porta. Desconfie do chão, dos espinhos e até da saída!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p>';}
 function resetStage(){
  const s=stages[Math.min(level-1,stages.length-1)];
- deathLock=0;player={x:42,y:350,vx:0,vy:0,w:30,h:46,on:false,invuln:0,jumpBuffer:0,face:1};
+ player={x:42,y:350,vx:0,vy:0,w:30,h:46,on:false,invuln:0,jumpBuffer:0,face:1};
  world=s.p.map(a=>({x:a[0],y:a[1],w:a[2],kind:a[3],timer:0,drop:0,triggered:false}));
  // Buracos são trechos sem chão; plataformas de passagem são preservadas.
  for(const gap of s.gaps||[])world=world.flatMap(p=>{if(p.kind!=='safe'||gap[0]>=p.x+p.w||gap[1]<=p.x)return[p];const out=[];if(gap[0]>p.x)out.push({...p,w:gap[0]-p.x});if(gap[1]<p.x+p.w)out.push({...p,x:gap[1],w:p.x+p.w-gap[1]});return out;});
@@ -69,8 +69,8 @@ function resetStage(){
  coins=(s.c||[]).map(x=>({x,y:355,got:false}));
  camera=0;gravityDir=1;controlFlip=false;slippery=false;deathLock=0;toast=s.hint;toastTimer=150;
 }
-function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 16';}
-function fail(){if(!playing||deathLock>0)return;deathLock=12;resetStage();toast='Tente novamente!';toastTimer=55;}
+function startLevel(n){if(n===1)lives=3;level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 16 · ⭐ '+stars+' · ❤️ '+lives;}
+function fail(){if(!playing||deathLock>0)return;lives=Math.max(0,lives-1);deathLock=42;player.vx=0;player.vy=-3;toast=lives>0?'Você perdeu uma vida!':'Fim de jogo!';toastTimer=42;if(lives===0){playing=false;overlay.style.display='flex';panel.innerHTML='<h2>Fim de jogo</h2><p>Suas vidas acabaram. Tente novamente!</p><button class="action" data-action="again">Recomeçar</button>';}}
 function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<16){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 16 fases do Alice Level Trapper.</p><button class="action" data-action="again">Jogar novamente</button>';}}
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start'||a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
@@ -91,7 +91,7 @@ function draw(){
  drawPlayer();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('FASE '+level+' / 16',18,28);ctx.fillText(stages[level-1].name.toUpperCase(),18,52);if(toastTimer>0){ctx.textAlign='center';ctx.font='bold 20px system-ui';ctx.fillStyle='#ffd447';ctx.fillText(toast,450,90);ctx.textAlign='left';}
 }
 function tick(){
- if(!playing)return;frame++;
+ if(!playing)return;if(deathLock>0){deathLock--;if(deathLock===0&&lives>0){resetStage();stats.textContent='Fase '+level+' / 16 · ⭐ '+stars+' · ❤️ '+lives;}return;}frame++;
  const s=stages[level-1];let dir=(keys.right?1:0)-(keys.left?1:0);if(controlFlip)dir=-dir;
  const accel=slippery?.28:.68,friction=slippery?.94:.78,max=4.6;
  player.vx+=dir*accel;if(!dir)player.vx*=friction;player.vx=Math.max(-max,Math.min(max,player.vx));if(dir)player.face=dir;
@@ -107,11 +107,10 @@ function tick(){
  for(const p of world){if(p.drop>0||(p.triggered&&p.timer<=0))continue;const py=p.y+p.drop;if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&player.y+player.h>=py&&player.vy*gravityDir>=0&&gravityDir===1){player.y=py-player.h;player.vy=0;player.on=true;if(p.kind==='fake'&&!p.triggered){p.triggered=true;p.timer=38;}if(p.kind==='crumble'&&!p.triggered){p.triggered=true;p.timer=24;}}}
  world.forEach(p=>{if(p.triggered&&p.timer>0)p.timer--;else if(p.triggered&&p.timer===0)p.drop=Math.min(120,p.drop+4.5);});
  // Armadilhas de colisão
- for(const h of hazards){if(!h.triggered||h.type==='cointrap')continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
+ for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.type==='cointrap'?h.y-25:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
- if(h.type==='cointrap'&&player.x>h.x-10&&player.x<h.x+70){fail();return;}
  }
- for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;if(level===4)fail();}
+ for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;stars++;stats.textContent='Fase '+level+' / 16 · ⭐ '+stars+' · ❤️ '+lives;}
  if(player.y>510||player.y< -100){fail();return;}
  if(player.jumpBuffer>0&&player.on){player.vy=-12.4;player.on=false;player.jumpBuffer=0;}
  if(!keys.jump&&player.vy< -4)player.vy=-4;
