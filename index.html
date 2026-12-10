@@ -98,7 +98,7 @@ function draw(){
  for(let i=0;i<8;i++){let bx=(i*170-camera*.25)%1050;ctx.fillRect(bx,110+(i%3)*32,65,18);ctx.fillRect(bx+20,92+(i%3)*32,35,18);}
  ctx.save();ctx.translate(-camera,0);
  world.forEach(p=>{
-  if(p.crumbling&&p.timer>0)return;
+  if(p.crumbling)return;
   rect(p.x,p.y,p.w,500-p.y,p.crumbling?'#a34f59':'#65508b');
   rect(p.x,p.y,p.w,13,p.crumbling?'#ff9b62':'#80ed61');
   rect(p.x,p.y+13,p.w,5,'#3d9e4c');
@@ -124,7 +124,7 @@ function update(){
   player.vy+=.58;player.y+=player.vy;player.on=false;
   const foot=player.y+player.h;
   for(const p of world){
-   if(p.crumbling&&p.timer>0)continue;
+   if(p.crumbling)continue;
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&foot>=p.y&&foot<=p.y+18&&player.vy>=0){
     player.y=p.y-player.h;player.vy=0;player.on=true;
     if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=28;}
