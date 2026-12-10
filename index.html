@@ -125,10 +125,10 @@ function draw(){
  world.forEach(p=>{
   if((p.crumbling&&p.timer<=0)||(p.kind==='fake'&&p.drop>=22))return;
   const py=p.y+(p.drop||0),fake=p.kind==='fake';
-  rect(p.x,py,p.w,500-py,fake?'#73534c':'#554d65');
-  rect(p.x,py,p.w,9,fake?'#d69a62':'#b8b1c8');
-  rect(p.x,py+9,p.w,5,fake?'#543b42':'#383248');
-  if(fake){rect(p.x+12,py+2,18,3,'#4b3540');rect(p.x+p.w-30,py+3,16,3,'#4b3540');}
+  // Plataformas falsas têm a mesma aparência das verdadeiras: sem rachaduras ou aviso visual.
+  rect(p.x,py,p.w,500-py,'#554d65');
+  rect(p.x,py,p.w,9,'#b8b1c8');
+  rect(p.x,py+9,p.w,5,'#383248');
   if(p.kind==='crumble'&&p.crumbling){rect(p.x+8,py+15,12,3,'#d7a45b');rect(p.x+p.w-24,py+24,14,3,'#d7a45b');}
  });
  coins.forEach(c=>{if(c.got)return;const bob=Math.sin(performance.now()/180+c.phase)*4;ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(c.x+9,c.y+bob+9,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3a6';ctx.fillRect(c.x+6,c.y+bob+3,3,7);});
