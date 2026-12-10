@@ -104,8 +104,8 @@ function tick(){
  if(h.type==='saw'){h.x=h.baseX+Math.sin(frame/28)*72;}
  if(h.type==='moving'||h.type==='pop'){if(h.triggered){h.x+=h.dir*2.2;if(Math.abs(h.x-h.baseX)>55)h.dir*=-1;}}
  }
- for(const p of world){if(p.drop>0||(p.triggered&&p.timer<=0))continue;const py=p.y+p.drop;if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&player.y+player.h>=py&&player.vy*gravityDir>=0&&gravityDir===1){player.y=py-player.h;player.vy=0;player.on=true;if(p.kind==='fake'&&!p.triggered){p.triggered=true;p.timer=38;}if(p.kind==='crumble'&&!p.triggered){p.triggered=true;p.timer=24;}}}
- world.forEach(p=>{if(p.triggered&&p.timer>0)p.timer--;else if(p.triggered&&p.timer===0)p.drop=Math.min(120,p.drop+4.5);});
+ for(const p of world){if(p.drop>0||(p.triggered&&p.timer<=0))continue;const py=p.y+p.drop;if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&player.y+player.h>=py&&player.vy*gravityDir>=0&&gravityDir===1){player.y=py-player.h;player.vy=0;player.on=true;if(p.kind==='fake'&&!p.triggered){p.triggered=true;p.timer=38;}if(p.kind==='crumble'&&!p.triggered){p.triggered=true;p.timer=level===16?55:24;}}}
+ world.forEach(p=>{if(p.triggered&&p.timer>0)p.timer--;else if(p.triggered&&p.timer===0)p.drop=Math.min(120,p.drop+(level===16?1.5:4.5));});
  // Armadilhas de colisão
  for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.type==='cointrap'?h.y-25:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
