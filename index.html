@@ -39,7 +39,7 @@ button{font:inherit}
 <script>
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay=document.querySelector('#overlay'),panel=document.querySelector('#panel'),stats=document.querySelector('#stats');
 const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinho','🐦'],['Tartaruga','🐢']];
-let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false,coyote:0,jumpBuffer:0,invuln:0},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false,checkpointX=70,toast='',toastTimer=0;
+let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false,coyote:0,jumpBuffer:0,invuln:0},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false,checkpointX=70,checkpointY=390,toast='',toastTimer=0;
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" data-pick="${i}"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases com armadilhas surpresa, plataformas falsas e estrelas para coletar.</p>`;}
 window.pick=i=>{
@@ -60,7 +60,7 @@ panel.addEventListener('click',e=>{
 });
 function startLevel(n){
  level=n;got=0;won=false;playing=true;
- player={x:70,y:330,vx:0,vy:0,w:40,h:50,on:false,coyote:0,jumpBuffer:0,invuln:0};camera=0;checkpointX=70;toast='';toastTimer=0;world=[];coins=[];hazards=[];
+ player={x:70,y:330,vx:0,vy:0,w:40,h:50,on:false,coyote:0,jumpBuffer:0,invuln:0};camera=0;checkpointX=70;checkpointY=390;toast='';toastTimer=0;world=[];coins=[];hazards=[];
  // Oito fases artesanais: cada uma ensina uma pegadinha nova e combina as anteriores.
  const layouts=[
   {length:2050,platforms:[[0,390,280,'safe'],[340,390,220,'safe'],[620,390,240,'fake'],[920,390,230,'safe'],[1210,390,230,'safe'],[1510,390,230,'crumble'],[1810,390,240,'safe']],spikes:[[370,'hidden'],[710,'normal'],[1010,'hidden'],[1570,'normal']]},
@@ -83,7 +83,7 @@ function startLevel(n){
 }
 function nextLevel(){stars+=got;startLevel(level+1)}
 function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
-function fail(){if(player.invuln>0)return;lives--;if(lives<=0){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Fim de jogo!</h2><p>Você chegou à fase ${level} e conquistou ${stars} estrelas.</p><button class="action" data-action="restart">Jogar novamente</button><button class="action secondary" data-action="menu">Escolher personagem</button>`;}else{player.x=checkpointX;const base=world.filter(p=>p.kind==='safe'&&p.x<=checkpointX&&p.x+p.w>=checkpointX).at(-1);player.y=(base?base.y:390)-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;toast='Tente novamente!';toastTimer=75;}stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
+function fail(){if(player.invuln>0)return;lives=Math.max(1,lives-1);player.x=checkpointX;player.y=checkpointY-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;player.jumpBuffer=0;toast='Você voltou ao checkpoint!';toastTimer=75;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawAnimal(x,y){
  // Sprite pixel art próprio: cabeça, tronco, braços, pernas e detalhes.
@@ -156,7 +156,7 @@ function tick(){
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&foot>=py&&player.vy>=0){
     player.y=py-player.h;player.vy=0;player.on=true;
     if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=Math.max(18,36-level*1.4);}
-    if(p.kind==='fake'&&p.drop===0){p.drop=1;}if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=player.x;toast='CHECKPOINT!';toastTimer=55;}
+    if(p.kind==='fake'&&p.drop===0){p.drop=1;}if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=Math.max(p.x+8,Math.min(player.x,p.x+p.w-player.w-8));checkpointY=p.y;toast='CHECKPOINT!';toastTimer=55;}
    }
   }
   if(player.on)player.coyote=8;else player.coyote=Math.max(0,player.coyote-1);
