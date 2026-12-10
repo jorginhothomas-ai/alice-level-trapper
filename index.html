@@ -56,7 +56,7 @@ panel.addEventListener('click',e=>{
  const action=e.target.closest('button[data-action]')?.dataset.action;
  if(action==='next')nextLevel();
  if(action==='menu')showMenu();
- if(action==='restart'){lives=3;startLevel(level);}
+ if(action==='restart'){lives=3;got=0;startLevel(level);}
 });
 function startLevel(n){
  level=n;got=0;won=false;playing=true;
@@ -177,9 +177,14 @@ function tick(){
   for(const h of hazards){
    if(h.hidden&&!h.triggered&&player.x+player.w>h.x-(h.pop?105:52)){h.triggered=true;toast='ARMADILHA!';toastTimer=28;}
    if(h.moving){h.x+=h.dir*h.speed;if(h.x>h.baseX+h.range||h.x<h.baseX-h.range)h.dir*=-1;}
-   if(player.invuln===0&&(!h.hidden||h.triggered)&&player.x+player.w>h.x+5&&player.x<h.x+h.w-5&&player.y+player.h>h.y-25&&player.y<h.y+12){fail();break;}
+   // Colisão real com a área dos espinhos, incluindo a ponta e a base.
+    const spikeLeft=h.x+6,spikeRight=h.x+h.w-6,spikeTop=h.y-27,spikeBottom=h.y+5;
+    if((!h.hidden||h.triggered)&&player.x+player.w>spikeLeft&&player.x<spikeRight&&player.y+player.h>spikeTop&&player.y<spikeBottom){fail();break;}
   }
-  if(player.y>520)fail();if(player.x+player.w>goalX)objectiveScreen();camera=Math.max(0,Math.min(goalX-700,player.x-260));
+  // Cair abaixo do cenário encerra a tentativa; não é possível atravessar o vazio.
+   if(player.y>480)fail();
+   if(playing&&player.x+player.w>goalX&&player.y+player.h>250&&player.y<410)objectiveScreen();
+   camera=Math.max(0,Math.min(Math.max(0,goalX-700),player.x-260));
  }
  if(toastTimer>0)toastTimer--;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;draw();
 }
