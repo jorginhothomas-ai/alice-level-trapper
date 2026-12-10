@@ -58,17 +58,38 @@ const stages=[
  {name:'Wraparound',hint:'As bordas podem enganar.',p:[[0,400,900,'safe']],gaps:[],h:[[420,'pop'],[690,'moving']]},
  {name:'Final',hint:'Todas as pegadinhas juntas!',p:[[0,400,190,'safe'],[235,400,125,'fake'],[410,350,125,'crumble'],[585,400,125,'safe'],[760,400,140,'safe']],gaps:[],h:[[280,'hidden'],[465,'moving'],[650,'pop'],[800,'hidden']]}
 ];
-// Expande a campanha para 240 fases, organizadas em 3 mundos de 80.
-// As fases extras reutilizam os diferentes tipos de desafios já implementados.
-const originalStages=stages.slice();
-const worldNames=['Mundo 1','Mundo 2','Mundo 3'];
-for(let i=16;i<240;i++){
- const template=originalStages[(i-16)%15];
- const stage=JSON.parse(JSON.stringify(template));
- stage.name=worldNames[Math.floor(i/80)]+' · '+template.name+' '+(i+1);
- stage.hint='Fase '+(i+1)+' de 240 — '+template.hint;
- stages.push(stage);
+// Gera 240 percursos diferentes, com layouts próprios e dificuldade crescente.
+function makeGeneratedStage(n){
+ let seed=(n*2654435761)>>>0;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const worldIndex=Math.floor((n-1)/80);
+ const worldNames=['Jardim das Surpresas','Castelo das Armadilhas','Abismo Final'];
+ const p=[],h=[],coins=[];
+ let x=0,previousY=400,segment=0;
+ while(x<900){
+  const gap=segment===0?0:24+Math.floor(rnd()*(worldIndex===0?30:worldIndex===1?43:56));
+  x+=gap;
+  if(x>=900)break;
+  const width=Math.min(900-x,105+Math.floor(rnd()*65));
+  let y=segment===0?400:Math.max(315,Math.min(420,previousY+(Math.floor(rnd()*101)-50)));
+  const roll=rnd();
+  const kind=segment>0&&roll<(0.12+worldIndex*.035)?'fake':segment>1&&roll<(.22+worldIndex*.04)?'crumble':'safe';
+  p.push([x,y,width,kind]);
+  if(segment>0&&width>120&&rnd()<.45)coins.push(Math.round(x+width*(.35+rnd()*.3)));
+  if(segment>0&&width>90&&rnd()<(.35+worldIndex*.12)){
+   const types=['hidden','pop','saw','moving','wall'];
+   const type=types[Math.floor(rnd()*types.length)];
+   h.push([Math.round(x+Math.min(width-28,Math.max(28,width*(.35+rnd()*.3)))),type,y]);
+  }
+  previousY=y;x+=width;segment++;
+ }
+ // Adiciona um desafio especial diferente em cada fase, sem copiar layouts anteriores.
+ const special=['flip','warp','gravity','spring','hidden','pop','saw','moving','wall'];
+ if(n%3===0)h.push([330+Math.floor(rnd()*360),special[(n+worldIndex)%special.length],400]);
+ if(n%5===0)h.push([510+Math.floor(rnd()*220),'hidden',400]);
+ return {name:worldNames[worldIndex]+' · Desafio '+n,hint:'Fase '+n+' de 240 — '+['Aprenda a desconfiar do caminho.','As armadilhas ficam mais rápidas e imprevisíveis.','Domine saltos precisos e pegadinhas combinadas.'][worldIndex],p,gaps:[],h,c:coins};
 }
+for(let i=16;i<240;i++)stages.push(makeGeneratedStage(i+1));
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML='<h2>🐰 Alice Level Trapper</h2><p>Chegue à porta. Desconfie do chão, dos espinhos e até da saída!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p>';}
 function resetStage(){
  const s=stages[Math.min(level-1,stages.length-1)];
@@ -76,7 +97,7 @@ function resetStage(){
  world=s.p.map(a=>({x:a[0],y:a[1],w:a[2],kind:a[3],timer:0,drop:0,triggered:false}));
  // Buracos são trechos sem chão; plataformas de passagem são preservadas.
  for(const gap of s.gaps||[])world=world.flatMap(p=>{if(p.kind!=='safe'||gap[0]>=p.x+p.w||gap[1]<=p.x)return[p];const out=[];if(gap[0]>p.x)out.push({...p,w:gap[0]-p.x});if(gap[1]<p.x+p.w)out.push({...p,x:gap[1],w:p.x+p.w-gap[1]});return out;});
- hazards=(s.h||[]).map(([x,type])=>({x,y:400,w:type==='wall'?24:34,h:type==='wall'?90:30,type,baseX:x,triggered:!['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring'].includes(type),timer:0,dir:1,active:false}));
+ hazards=(s.h||[]).map(([x,type,y=400])=>({x,y,w:type==='wall'?24:34,h:type==='wall'?90:30,type,baseX:x,triggered:!['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring'].includes(type),timer:0,dir:1,active:false}));
  coins=(s.c||[]).map(x=>({x,y:355,got:false}));
  camera=0;gravityDir=1;controlFlip=false;slippery=false;deathLock=0;toast=s.hint;toastTimer=150;
 }
