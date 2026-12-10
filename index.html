@@ -56,7 +56,7 @@ panel.addEventListener('click',e=>{
  const action=e.target.closest('button[data-action]')?.dataset.action;
  if(action==='next')nextLevel();
  if(action==='menu')showMenu();
- if(action==='restart'){lives=3;stars=0;startLevel(1);}
+ if(action==='restart'){lives=3;startLevel(level);}
 });
 function startLevel(n){
  level=n;got=0;won=false;playing=true;
@@ -144,7 +144,7 @@ function draw(){
  ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
  ctx.fillText(`FASE ${level}`,18,28);ctx.fillText('ENCONTRE A PORTA',18,52);ctx.fillText(`⭐ ${got}`,820,28);if(player.invuln>0&&Math.floor(player.invuln/6)%2===0){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,900,480);}if(toastTimer>0){ctx.textAlign='center';ctx.font='bold 25px system-ui';ctx.fillStyle='#ffd447';ctx.fillText(toast,450,90);}
 }
-function update(){
+function tick(){
  if(playing){
   const target=(keys.right?1:0)-(keys.left?1:0),maxSpeed=4.8+Math.min(level*.08,1.1);
   player.vx+=target*.72;if(!target)player.vx*=.78;player.vx=Math.max(-maxSpeed,Math.min(maxSpeed,player.vx));
@@ -171,11 +171,23 @@ function update(){
   }
   if(player.y>520)fail();if(player.x+player.w>goalX)objectiveScreen();camera=Math.max(0,Math.min(goalX-700,player.x-260));
  }
- if(toastTimer>0)toastTimer--;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;draw();requestAnimationFrame(update);
+ if(toastTimer>0)toastTimer--;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;draw();
 }
-function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k==='jump')player.jumpBuffer=9});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
+// Simulação em passo fixo: mantém a física consistente mesmo quando o navegador oscila a taxa de quadros.
+let lastFrameTime=0,frameAccumulator=0;
+function update(now){
+ if(!lastFrameTime)lastFrameTime=now;
+ frameAccumulator+=Math.min(now-lastFrameTime,50);
+ lastFrameTime=now;
+ const fixedStep=1000/60;
+ let steps=0;
+ while(frameAccumulator>=fixedStep&&steps<3){tick();frameAccumulator-=fixedStep;steps++;}
+ if(steps===3&&frameAccumulator>=fixedStep)frameAccumulator=0;
+ requestAnimationFrame(update);
+}
+function bind(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.setPointerCapture)b.setPointerCapture(e.pointerId);keys[k]=true;if(k==='jump')player.jumpBuffer=9});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));}
 bind('left','left');bind('right','right');bind('jump','jump');
-document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key)){if(!keys.jump)player.jumpBuffer=9;keys.jump=true;}});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key)){if(!keys.jump)player.jumpBuffer=9;keys.jump=true;}});
 document.addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if([' ','ArrowUp','w','W'].includes(e.key))keys.jump=false;});
-showMenu();update();
+showMenu();requestAnimationFrame(update);
 </script></body></html>
