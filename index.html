@@ -61,7 +61,7 @@ const stages=[
 function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML='<h2>🐰 Alice Level Trapper</h2><p>Chegue à porta. Desconfie do chão, dos espinhos e até da saída!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p>';}
 function resetStage(){
  const s=stages[Math.min(level-1,stages.length-1)];
- player={x:42,y:350,vx:0,vy:0,w:30,h:46,on:false,invuln:0,jumpBuffer:0,face:1};
+ deathLock=0;player={x:42,y:350,vx:0,vy:0,w:30,h:46,on:false,invuln:0,jumpBuffer:0,face:1};
  world=s.p.map(a=>({x:a[0],y:a[1],w:a[2],kind:a[3],timer:0,drop:0,triggered:false}));
  // Buracos são trechos sem chão; plataformas de passagem são preservadas.
  for(const gap of s.gaps||[])world=world.flatMap(p=>{if(p.kind!=='safe'||gap[0]>=p.x+p.w||gap[1]<=p.x)return[p];const out=[];if(gap[0]>p.x)out.push({...p,w:gap[0]-p.x});if(gap[1]<p.x+p.w)out.push({...p,x:gap[1],w:p.x+p.w-gap[1]});return out;});
@@ -107,7 +107,7 @@ function tick(){
  for(const p of world){if(p.drop>0||(p.triggered&&p.timer<=0))continue;const py=p.y+p.drop;if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&player.y+player.h>=py&&player.vy*gravityDir>=0&&gravityDir===1){player.y=py-player.h;player.vy=0;player.on=true;if(p.kind==='fake'&&!p.triggered){p.triggered=true;p.timer=38;}if(p.kind==='crumble'&&!p.triggered){p.triggered=true;p.timer=24;}}}
  world.forEach(p=>{if(p.triggered&&p.timer>0)p.timer--;else if(p.triggered&&p.timer===0)p.drop=Math.min(120,p.drop+4.5);});
  // Armadilhas de colisão
- for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
+ for(const h of hazards){if(!h.triggered||h.type==='cointrap')continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
  if(h.type==='cointrap'&&player.x>h.x-10&&player.x<h.x+70){fail();return;}
  }
