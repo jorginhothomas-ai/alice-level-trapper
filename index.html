@@ -83,7 +83,7 @@ function startLevel(n){
 }
 function nextLevel(){stars+=got;startLevel(level+1)}
 function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
-function fail(){if(player.invuln>0)return;lives=Math.max(1,lives-1);\n // Recomeça os obstáculos que ficam à frente do checkpoint para repetir o desafio completo.\n for(const p of world){if(p.x+p.w>checkpointX){p.crumbling=false;p.timer=0;p.drop=0;}}\n for(const h of hazards){if(h.baseX+h.w>checkpointX){h.x=h.baseX;h.dir=1;h.triggered=!h.hidden;}}\n player.x=checkpointX;player.y=checkpointY-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;player.jumpBuffer=0;camera=Math.max(0,Math.min(goalX-700,player.x-260));toast='Você voltou ao checkpoint! As armadilhas à frente foram reiniciadas.';toastTimer=90;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
+function fail(){if(player.invuln>0)return;lives=Math.max(1,lives-1);\n // Restaura todos os elementos que começam no checkpoint ou depois dele.\n for(const p of world){if(p.x+p.w>checkpointX-1){p.crumbling=false;p.timer=0;p.drop=0;}}\n for(const h of hazards){if(h.baseX+h.w>checkpointX-1){h.x=h.baseX;h.dir=1;h.triggered=false;}}\n player.x=checkpointX;player.y=checkpointY-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;player.jumpBuffer=0;camera=Math.max(0,Math.min(goalX-700,player.x-260));toast='Checkpoint! Ref faça os desafios à frente.';toastTimer=90;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawAnimal(x,y){
  // Sprite pixel art próprio: cabeça, tronco, braços, pernas e detalhes.
@@ -156,7 +156,7 @@ function tick(){
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&foot>=py&&player.vy>=0){
     player.y=py-player.h;player.vy=0;player.on=true;
     if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=Math.max(18,36-level*1.4);}
-    if(p.kind==='fake'&&p.drop===0){p.drop=1;}if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=Math.max(p.x+8,Math.min(player.x,p.x+p.w-player.w-8));checkpointY=p.y;toast='CHECKPOINT!';toastTimer=55;}
+    if(p.kind==='fake'&&p.drop===0){p.drop=1;}if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=p.x+12;checkpointY=p.y;toast='CHECKPOINT!';toastTimer=55;}
    }
   }
   if(player.on)player.coyote=8;else player.coyote=Math.max(0,player.coyote-1);
