@@ -74,7 +74,7 @@ function startLevel(n){
  ];
  const layout=layouts[Math.min(n-1,layouts.length-1)];
  goalX=layout.length;
- layout.platforms.forEach(v=>world.push({x:v[0],y:v[1],w:v[2],kind:v[3],crumble:v[3]==='crumble',crumbling:false,timer:0,drop:0}));
+ layout.platforms.forEach(v=>world.push({x:v[0],y:v[1],w:v[2],kind:v[3],crumble:v[3]==='crumble',crumbling:false,triggered:false,timer:0,drop:0}));
  // Estrelas posicionadas sobre plataformas: recompensa por explorar sem desviar do caminho.
  coins=world.filter((p,i)=>i>0&&i<world.length-1&&p.kind!=='fake').map((p,i)=>({x:p.x+p.w/2-9,y:p.y-42,got:false,phase:i*.8}));
  layout.spikes.forEach(([x,type])=>hazards.push({x,y:world.find(p=>x>=p.x&&x<p.x+p.w)?.y||390,w:38,hidden:type==='hidden'||type==='pop',pop:type==='pop',triggered:type!=='hidden'&&type!=='pop',moving:type==='moving',baseX:x,range:type==='moving'?48+Math.min(n*3,45):0,dir:1,speed:1.35+Math.min(n*.18,2.4)}));
@@ -83,7 +83,7 @@ function startLevel(n){
 }
 function nextLevel(){stars+=got;startLevel(level+1)}
 function objectiveScreen(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>🎉 Fase ${level} concluída!</h2><p>Objetivo: ${objective}</p><p>Você coletou <b>${got}</b> estrelas. Total: <b>${stars+got}</b> ⭐</p><p>As próximas fases ficam mais longas e ganham armadilhas diferentes.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="menu">Trocar personagem</button>`;}
-function fail(){if(player.invuln>0)return;lives=Math.max(1,lives-1);\n // Restaura todos os elementos que começam no checkpoint ou depois dele.\n for(const p of world){if(p.x+p.w>checkpointX-1){p.crumbling=false;p.timer=0;p.drop=0;}}\n for(const h of hazards){if(h.baseX+h.w>checkpointX-1){h.x=h.baseX;h.dir=1;h.triggered=false;}}\n player.x=checkpointX;player.y=checkpointY-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;player.jumpBuffer=0;camera=Math.max(0,Math.min(goalX-700,player.x-260));toast='Checkpoint! Enfrente novamente os desafios à frente.';toastTimer=90;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
+function fail(){if(player.invuln>0)return;lives=Math.max(1,lives-1);\n // Restaura todos os elementos que começam no checkpoint ou depois dele.\n for(const p of world){if(p.x+p.w>checkpointX-1){p.crumbling=false;p.triggered=false;p.timer=0;p.drop=0;}}\n for(const h of hazards){if(h.baseX+h.w>checkpointX-1){h.x=h.baseX;h.dir=1;h.triggered=false;}}\n player.x=checkpointX;player.y=checkpointY-player.h;player.vx=0;player.vy=0;player.on=true;player.invuln=90;player.coyote=7;player.jumpBuffer=0;camera=Math.max(0,Math.min(goalX-700,player.x-260));toast='Checkpoint! Enfrente novamente os desafios à frente.';toastTimer=90;stats.textContent=`Fase ${level} · ⭐ ${stars+got} · ❤️ ${lives}`;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawAnimal(x,y){
  // Sprite pixel art próprio: cabeça, tronco, braços, pernas e detalhes.
@@ -155,12 +155,18 @@ function tick(){
    const py=p.y+(p.drop||0);
    if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&foot>=py&&player.vy>=0){
     player.y=py-player.h;player.vy=0;player.on=true;
-    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=Math.max(18,36-level*1.4);}
-    if(p.kind==='fake'&&p.drop===0){p.drop=1;}if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=p.x+12;checkpointY=p.y;toast='CHECKPOINT!';toastTimer=55;}
+    // Plataformas frágeis dão tempo para aterrissar, preparar o salto e alcançar a próxima.
+    if(p.crumble&&!p.crumbling){p.crumbling=true;p.timer=66;}
+    if(p.kind==='fake'&&!p.triggered){p.triggered=true;p.timer=66;}
+    if(p.kind==='safe'&&player.x-checkpointX>430){checkpointX=p.x+12;checkpointY=p.y;toast='CHECKPOINT!';toastTimer=55;}
    }
   }
   if(player.on)player.coyote=8;else player.coyote=Math.max(0,player.coyote-1);
-  for(const p of world){if(p.crumbling&&p.timer>0)p.timer--;if(p.kind==='fake'&&p.drop>0)p.drop=Math.min(22,p.drop+Math.max(1,level*.45));}
+  for(const p of world){
+   if(p.crumbling&&p.timer>0)p.timer--;
+   if(p.kind==='fake'&&p.triggered&&p.timer>0)p.timer--;
+   else if(p.kind==='fake'&&p.triggered&&p.timer<=0)p.drop=Math.min(22,p.drop+1);
+  }
   if(player.jumpBuffer>0)player.jumpBuffer--;if(player.jumpBuffer>0&&player.coyote>0){player.vy=-12.2;player.on=false;player.coyote=0;player.jumpBuffer=0;}
   if(!keys.jump&&player.vy< -4)player.vy=-4;if(player.invuln>0)player.invuln--;
   for(const c of coins){if(!c.got&&player.x+player.w>c.x&&player.x<c.x+18&&player.y+player.h>c.y&&player.y<c.y+20){c.got=true;got++;toast='⭐ +1 ESTRELA!';toastTimer=32;}}
