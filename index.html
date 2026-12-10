@@ -41,7 +41,7 @@ const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),overlay
 const animals=[['Coelho','🐰'],['Cavalo','🐴'],['Raposa','🦊'],['Passarinho','🐦'],['Tartaruga','🐢']];
 let chosen=0,level=1,stars=0,lives=3,player={x:70,y:350,vx:0,vy:0,w:36,h:42,on:false,coyote:0,jumpBuffer:0,invuln:0},keys={},world=[],camera=0,goalX=0,coins=[],hazards=[],objective='',got=0,playing=false,won=false,checkpointX=70,toast='',toastTimer=0;
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" data-pick="${i}"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases sem fim, desafios novos e objetivos em cada etapa.</p>`;}
+function showMenu(){playing=false;overlay.style.display='flex';panel.innerHTML=`<h2>Escolha seu personagem</h2><p>Escolha um animal para começar sua aventura!</p><div class="cards">${animals.map((a,i)=>`<button class="card" data-pick="${i}"><span class="animal">${a[1]}</span>${a[0]}</button>`).join('')}</div><p>🐾 Fases com armadilhas surpresa, plataformas falsas e estrelas para coletar.</p>`;}
 window.pick=i=>{
  chosen=Number(i);
  startLevel(1);
@@ -75,6 +75,8 @@ function startLevel(n){
  const layout=layouts[Math.min(n-1,layouts.length-1)];
  goalX=layout.length;
  layout.platforms.forEach(v=>world.push({x:v[0],y:v[1],w:v[2],kind:v[3],crumble:v[3]==='crumble',crumbling:false,timer:0,drop:0}));
+ // Estrelas posicionadas sobre plataformas: recompensa por explorar sem desviar do caminho.
+ coins=world.filter((p,i)=>i>0&&i<world.length-1&&p.kind!=='fake').map((p,i)=>({x:p.x+p.w/2-9,y:p.y-42,got:false,phase:i*.8}));
  layout.spikes.forEach(([x,type])=>hazards.push({x,y:world.find(p=>x>=p.x&&x<p.x+p.w)?.y||390,w:38,hidden:type==='hidden'||type==='pop',pop:type==='pop',triggered:type!=='hidden'&&type!=='pop',moving:type==='moving',baseX:x,range:type==='moving'?48+Math.min(n*3,45):0,dir:1,speed:1.35+Math.min(n*.18,2.4)}));
  objective='Chegue à porta sem cair nas armadilhas surpresa';
  overlay.style.display='none';stats.textContent=`Fase ${level} · ⭐ ${stars} · ❤️ ${lives}`;
@@ -129,6 +131,7 @@ function draw(){
   if(fake){rect(p.x+12,py+2,18,3,'#4b3540');rect(p.x+p.w-30,py+3,16,3,'#4b3540');}
   if(p.kind==='crumble'&&p.crumbling){rect(p.x+8,py+15,12,3,'#d7a45b');rect(p.x+p.w-24,py+24,14,3,'#d7a45b');}
  });
+ coins.forEach(c=>{if(c.got)return;const bob=Math.sin(performance.now()/180+c.phase)*4;ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(c.x+9,c.y+bob+9,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3a6';ctx.fillRect(c.x+6,c.y+bob+3,3,7);});
  hazards.forEach(h=>{
   if(h.hidden&&!h.triggered)return;
   ctx.fillStyle='#f04b58';ctx.beginPath();ctx.moveTo(h.x,h.y+4);ctx.lineTo(h.x+19,h.y-29);ctx.lineTo(h.x+38,h.y+4);ctx.closePath();ctx.fill();
@@ -139,7 +142,7 @@ function draw(){
  drawAnimal(player.x,player.y);
  ctx.restore();
  ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
- ctx.fillText(`FASE ${level}`,18,28);ctx.fillText('ENCONTRE A PORTA',18,52);if(player.invuln>0&&Math.floor(player.invuln/6)%2===0){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,900,480);}if(toastTimer>0){ctx.textAlign='center';ctx.font='bold 25px system-ui';ctx.fillStyle='#ffd447';ctx.fillText(toast,450,90);}
+ ctx.fillText(`FASE ${level}`,18,28);ctx.fillText('ENCONTRE A PORTA',18,52);ctx.fillText(`⭐ ${got}`,820,28);if(player.invuln>0&&Math.floor(player.invuln/6)%2===0){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,900,480);}if(toastTimer>0){ctx.textAlign='center';ctx.font='bold 25px system-ui';ctx.fillStyle='#ffd447';ctx.fillText(toast,450,90);}
 }
 function update(){
  if(playing){
@@ -160,6 +163,7 @@ function update(){
   for(const p of world){if(p.crumbling&&p.timer>0)p.timer--;if(p.kind==='fake'&&p.drop>0)p.drop=Math.min(22,p.drop+Math.max(1,level*.45));}
   if(player.jumpBuffer>0)player.jumpBuffer--;if(player.jumpBuffer>0&&player.coyote>0){player.vy=-12.2;player.on=false;player.coyote=0;player.jumpBuffer=0;}
   if(!keys.jump&&player.vy< -4)player.vy=-4;if(player.invuln>0)player.invuln--;
+  for(const c of coins){if(!c.got&&player.x+player.w>c.x&&player.x<c.x+18&&player.y+player.h>c.y&&player.y<c.y+20){c.got=true;got++;toast='⭐ +1 ESTRELA!';toastTimer=32;}}
   for(const h of hazards){
    if(h.hidden&&!h.triggered&&player.x+player.w>h.x-(h.pop?105:52)){h.triggered=true;toast='ARMADILHA!';toastTimer=28;}
    if(h.moving){h.x+=h.dir*h.speed;if(h.x>h.baseX+h.range||h.x<h.baseX-h.range)h.dir*=-1;}
