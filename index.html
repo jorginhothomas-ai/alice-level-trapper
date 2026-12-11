@@ -208,7 +208,7 @@ function drawPlayer(){
   limb(-9,-17,-11,-5,p.fur,7);limb(9,-17,11,-5,p.fur,7);
   shape(()=>{ctx.moveTo(-16,-31);ctx.quadraticCurveTo(-17,-53,0,-54);ctx.quadraticCurveTo(18,-53,17,-31);ctx.quadraticCurveTo(13,-19,0,-20);ctx.quadraticCurveTo(-13,-19,-16,-31);},p.shell);
   shape(()=>{ctx.moveTo(-10,-34);ctx.quadraticCurveTo(-9,-47,0,-48);ctx.quadraticCurveTo(11,-47,11,-34);ctx.quadraticCurveTo(7,-27,0,-28);ctx.closePath();},p.shade,null);
-  shape(()=>{ctx.moveTo(-2,-48);ctx.lineTo(0,-29);ctx.moveTo(-12,-39);ctx.lineTo(12,-39);},null,p.light,1.5);
+  ctx.beginPath();ctx.moveTo(-2,-48);ctx.lineTo(0,-29);ctx.moveTo(-12,-39);ctx.lineTo(12,-39);ctx.strokeStyle=p.light;ctx.lineWidth=1.5;ctx.stroke();
   shape(()=>{ctx.moveTo(7,-39);ctx.quadraticCurveTo(17,-47,25,-39);ctx.quadraticCurveTo(28,-30,18,-27);ctx.lineTo(8,-30);ctx.closePath();},p.fur);
   oval(20,-37,2,2,dark);oval(20.6,-37.6,.8,.8,white);
   oval(-14,-24,3,3,p.light);
