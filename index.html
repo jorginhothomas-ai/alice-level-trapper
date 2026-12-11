@@ -65,31 +65,48 @@ function makeGeneratedStage(n){
  const worldNames=['Jardim das Surpresas','Castelo das Armadilhas','Abismo Final','Inferno das Pegadinhas'];
  const p=[],h=[],coins=[];
  let x=0,previousY=400,segment=0;
+ const gapMin=[26,34,42,50][worldIndex],gapMax=[48,60,72,84][worldIndex];
+ const fakeChance=[.20,.29,.37,.43][worldIndex],crumbleChance=[.12,.18,.23,.28][worldIndex];
+ const hazardChance=[.48,.60,.70,.78][worldIndex];
  while(x<900){
-  const gap=segment===0?0:24+Math.floor(rnd()*(worldIndex===0?30:worldIndex===1?43:worldIndex===2?56:68));
-  x+=gap;
+  if(segment>0)x+=gapMin+Math.floor(rnd()*(gapMax-gapMin+1));
   if(x>=900)break;
-  const width=Math.min(900-x,105+Math.floor(rnd()*65));
-  let y=segment===0?400:Math.max(315,Math.min(420,previousY+(Math.floor(rnd()*101)-50)));
+  const width=Math.min(900-x,82+Math.floor(rnd()*64));
+  const y=segment===0?400:Math.max(310,Math.min(420,previousY+(Math.floor(rnd()*91)-45)));
   const roll=rnd();
-  const kind=segment>0&&roll<(0.12+worldIndex*.045)?'fake':segment>1&&roll<(.22+worldIndex*.055)?'crumble':'safe';
+  const kind=segment>0&&roll<fakeChance?'fake':segment>1&&roll<fakeChance+crumbleChance?'crumble':'safe';
   p.push([x,y,width,kind]);
-  if(segment>0&&width>120&&rnd()<.45)coins.push(Math.round(x+width*(.35+rnd()*.3)));
-  if(segment>0&&width>90&&rnd()<(.35+worldIndex*.13)){
-   const types=worldIndex<2?['hidden','pop','saw','moving','wall']:worldIndex===2?['hidden','pop','saw','moving','wall','bomb','ceiling']:['hidden','pop','saw','moving','wall','bomb','ceiling','chaser'];
+  if(segment>0&&width>105&&rnd()<.32)coins.push(Math.round(x+width*(.35+rnd()*.3)));
+  if(segment>0&&rnd()<hazardChance){
+   const types=worldIndex===0?['hidden','pop','saw','moving','wall']:worldIndex===1?['hidden','pop','saw','moving','wall','flip']:worldIndex===2?['hidden','pop','saw','moving','wall','flip','warp','gravity','ceiling']:['hidden','pop','saw','moving','wall','flip','warp','gravity','bomb','ceiling','chaser'];
    const type=types[Math.floor(rnd()*types.length)];
-   h.push([Math.round(x+Math.min(width-28,Math.max(28,width*(.35+rnd()*.3)))),type,y]);
+   h.push([Math.round(x+Math.min(width-22,Math.max(22,width*(.30+rnd()*.4)))),type,y]);
+   if(rnd()<[.12,.24,.34,.44][worldIndex]){
+    const second=['saw','hidden','pop','moving'][Math.floor(rnd()*4)];
+    h.push([Math.round(x+Math.min(width-18,Math.max(18,width*(.68+rnd()*.18)))),second,y]);
+   }
   }
   previousY=y;x+=width;segment++;
  }
- // Garante piso sob a porta de saída mesmo quando o último vão chega ao limite.
- if(!p.length||p[p.length-1][0]+p[p.length-1][2]<900)p.push([Math.min(820,Math.max(0,x-80)),previousY,Math.max(80,900-Math.min(820,Math.max(0,x-80))),'safe']);
- // Adiciona um desafio especial diferente em cada fase, sem copiar layouts anteriores.
- const special=worldIndex===0?['hidden','pop','saw','moving','wall','spring']:worldIndex===1?['flip','warp','gravity','spring','hidden','pop','saw','wall']:worldIndex===2?['flip','warp','gravity','spring','bomb','ceiling','saw','moving','wall']:['bomb','ceiling','chaser','flip','warp','gravity','spring','saw','moving','wall'];
- if(n%3===0)h.push([330+Math.floor(rnd()*360),special[(n+worldIndex)%special.length],400]);
- if(n%5===0)h.push([510+Math.floor(rnd()*220),worldIndex>=3?(n%10===0?'bomb':'ceiling'):'hidden',worldIndex>=3?300:400]);
- if(worldIndex>=3&&n%4===0)h.push([250+Math.floor(rnd()*500),'chaser',400]);
- return {name:worldNames[worldIndex]+' · Desafio '+n,hint:'Fase '+n+' de 320 — '+['Aprenda a desconfiar do caminho.','As armadilhas ficam mais rápidas e imprevisíveis.','Domine saltos precisos e pegadinhas combinadas.','Sobreviva às bombas, tetos móveis e perseguidores em sequências de armadilhas.'][worldIndex],p,gaps:[],h,c:coins};
+ if(!p.length||p[p.length-1][0]+p[p.length-1][2]<900){
+  const start=Math.min(820,Math.max(0,x-80));
+  p.push([start,previousY,Math.max(80,900-start),'safe']);
+ }
+ // Sequências de armadilhas: a mesma fase pode exigir saltar um buraco,
+ // pousar numa plataforma falsa e desviar de uma serra ou espinhos.
+ const comboSets=[
+  ['hidden','saw','pop','moving'],
+  ['saw','fakeDoor','hidden','wall'],
+  ['flip','saw','crumble','pop'],
+  ['bomb','ceiling','chaser','saw','hidden','moving']
+ ];
+ const combo=comboSets[worldIndex];
+ if(n%2===0)h.push([270+Math.floor(rnd()*90),combo[(n+worldIndex)%combo.length],400]);
+ if(n%3===0)h.push([430+Math.floor(rnd()*100),combo[(n+1+worldIndex)%combo.length],350+Math.floor(rnd()*50)]);
+ if(n%4===0)h.push([610+Math.floor(rnd()*130),worldIndex>=3?'bomb':worldIndex>=2?'ceiling':'saw',400]);
+ if(worldIndex>=2&&n%5===0)h.push([730,'pop',400]);
+ if(worldIndex>=3&&n%4===0)h.push([190+Math.floor(rnd()*90),'chaser',400]);
+ return {name:worldNames[worldIndex]+' · Desafio '+n,hint:'Fase '+n+' de 320 — '+['Pisos falsos, buracos e espinhos começam a aparecer juntos.','Mais serras móveis, plataformas que caem e controles traiçoeiros.','Saltos precisos com armadilhas em sequência e menos áreas seguras.','Combinações extremas: bombas, tetos, perseguidores, serras e pisos falsos.'][worldIndex],p,gaps:[],h,c:coins};
 }
 for(let i=16;i<320;i++)stages.push(makeGeneratedStage(i+1));
 function characterSvg(kind){
