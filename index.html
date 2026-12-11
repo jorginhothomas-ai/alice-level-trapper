@@ -179,7 +179,7 @@ function tick(){
  for(const h of hazards){const d=Math.abs((player.x+player.w/2)-(h.x+h.w/2));if(['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring','bomb','ceiling','chaser'].includes(h.type)&&!h.triggered&&d<=(h.type==='pop'?100:58)){h.triggered=true;h.timer=h.type==='bomb'?85:0;h.active=['bomb','ceiling','chaser'].includes(h.type);
  if(h.type==='flip')controlFlip=true;if(h.type==='gravity'){player.vy=-14;}if(h.type==='warp'){player.x=player.x<450?590:230;}if(h.type==='spring')player.vy=-16;if(h.type==='fakeDoor'){h.x=835;toast='A porta era uma armadilha!';toastTimer=50;}}
  if(h.type==='wall'&&h.triggered){h.x=Math.max(240,h.x-1.7);}
- if(h.type==='bomb'&&h.active){if(h.timer>0)h.timer--;else{h.exploded=true;if(h.timer===0)h.timer=22;else h.timer--;if(h.timer<=-1)h.active=false;}}
+ if(h.type==='bomb'&&h.active){if(!h.exploded){if(h.timer>0)h.timer--;else{h.exploded=true;h.timer=22;}}else if(h.timer>0)h.timer--;else h.active=false;}
  if(h.type==='ceiling'&&h.active)h.drop=Math.min(112,h.drop+5.5);
  if(h.type==='chaser'&&h.active)h.x+=Math.sign((player.x+player.w/2)-(h.x+17))*(1.05+Math.min(1.1,level/320));
  if(h.type==='saw'){h.x=h.baseX+Math.sin(frame/28)*72;}
@@ -190,7 +190,7 @@ function tick(){
  // Armadilhas de colisão
  for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.type==='ceiling'?h.y-90+h.drop:h.type==='bomb'?(h.exploded?h.y-95:h.y-30):h.type==='chaser'?h.y-28:h.type==='cointrap'?h.y-25:h.y-24,w:h.type==='bomb'&&h.exploded?150:h.w,h:h.type==='wall'?90:h.type==='saw'?30:h.type==='ceiling'?28:h.type==='bomb'&&h.exploded?120:29};
  if(h.type==='bomb'&&!h.exploded)continue;
- if(h.type==='bomb'&&h.exploded&&h.timer<0)continue;
+ if(h.type==='bomb'&&h.exploded&&(!h.active||h.timer<=0))continue;
  if(h.type==='ceiling'&&h.drop<18)continue;
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
  }
