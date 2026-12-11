@@ -61,22 +61,22 @@ const stages=[
 function makeGeneratedStage(n){
  let seed=(n*2654435761)>>>0;
  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
- const worldIndex=Math.floor((n-1)/80);
- const worldNames=['Jardim das Surpresas','Castelo das Armadilhas','Abismo Final'];
+ const worldIndex=Math.min(3,Math.floor((n-1)/80));
+ const worldNames=['Jardim das Surpresas','Castelo das Armadilhas','Abismo Final','Inferno das Pegadinhas'];
  const p=[],h=[],coins=[];
  let x=0,previousY=400,segment=0;
  while(x<900){
-  const gap=segment===0?0:24+Math.floor(rnd()*(worldIndex===0?30:worldIndex===1?43:56));
+  const gap=segment===0?0:24+Math.floor(rnd()*(worldIndex===0?30:worldIndex===1?43:worldIndex===2?56:68));
   x+=gap;
   if(x>=900)break;
   const width=Math.min(900-x,105+Math.floor(rnd()*65));
   let y=segment===0?400:Math.max(315,Math.min(420,previousY+(Math.floor(rnd()*101)-50)));
   const roll=rnd();
-  const kind=segment>0&&roll<(0.12+worldIndex*.035)?'fake':segment>1&&roll<(.22+worldIndex*.04)?'crumble':'safe';
+  const kind=segment>0&&roll<(0.12+worldIndex*.045)?'fake':segment>1&&roll<(.22+worldIndex*.055)?'crumble':'safe';
   p.push([x,y,width,kind]);
   if(segment>0&&width>120&&rnd()<.45)coins.push(Math.round(x+width*(.35+rnd()*.3)));
-  if(segment>0&&width>90&&rnd()<(.35+worldIndex*.12)){
-   const types=['hidden','pop','saw','moving','wall'];
+  if(segment>0&&width>90&&rnd()<(.35+worldIndex*.13)){
+   const types=worldIndex<2?['hidden','pop','saw','moving','wall']:worldIndex===2?['hidden','pop','saw','moving','wall','bomb','ceiling']:['hidden','pop','saw','moving','wall','bomb','ceiling','chaser'];
    const type=types[Math.floor(rnd()*types.length)];
    h.push([Math.round(x+Math.min(width-28,Math.max(28,width*(.35+rnd()*.3)))),type,y]);
   }
@@ -85,12 +85,13 @@ function makeGeneratedStage(n){
  // Garante piso sob a porta de saída mesmo quando o último vão chega ao limite.
  if(!p.length||p[p.length-1][0]+p[p.length-1][2]<900)p.push([Math.min(820,Math.max(0,x-80)),previousY,Math.max(80,900-Math.min(820,Math.max(0,x-80))),'safe']);
  // Adiciona um desafio especial diferente em cada fase, sem copiar layouts anteriores.
- const special=['flip','warp','gravity','spring','hidden','pop','saw','moving','wall'];
+ const special=worldIndex===0?['hidden','pop','saw','moving','wall','spring']:worldIndex===1?['flip','warp','gravity','spring','hidden','pop','saw','wall']:worldIndex===2?['flip','warp','gravity','spring','bomb','ceiling','saw','moving','wall']:['bomb','ceiling','chaser','flip','warp','gravity','spring','saw','moving','wall'];
  if(n%3===0)h.push([330+Math.floor(rnd()*360),special[(n+worldIndex)%special.length],400]);
- if(n%5===0)h.push([510+Math.floor(rnd()*220),'hidden',400]);
- return {name:worldNames[worldIndex]+' · Desafio '+n,hint:'Fase '+n+' de 240 — '+['Aprenda a desconfiar do caminho.','As armadilhas ficam mais rápidas e imprevisíveis.','Domine saltos precisos e pegadinhas combinadas.'][worldIndex],p,gaps:[],h,c:coins};
+ if(n%5===0)h.push([510+Math.floor(rnd()*220),worldIndex>=3?(n%10===0?'bomb':'ceiling'):'hidden',worldIndex>=3?300:400]);
+ if(worldIndex>=3&&n%4===0)h.push([250+Math.floor(rnd()*500),'chaser',400]);
+ return {name:worldNames[worldIndex]+' · Desafio '+n,hint:'Fase '+n+' de 320 — '+['Aprenda a desconfiar do caminho.','As armadilhas ficam mais rápidas e imprevisíveis.','Domine saltos precisos e pegadinhas combinadas.','Sobreviva às bombas, tetos móveis e perseguidores em sequências de armadilhas.'][worldIndex],p,gaps:[],h,c:coins};
 }
-for(let i=16;i<240;i++)stages.push(makeGeneratedStage(i+1));
+for(let i=16;i<320;i++)stages.push(makeGeneratedStage(i+1));
 function characterSvg(kind){
  const shapes={
  rabbit:'<rect x="11" y="1" width="5" height="15" fill="#f2e2ce"/><rect x="20" y="1" width="5" height="15" fill="#f2e2ce"/><rect x="11" y="5" width="3" height="8" fill="#e88aa8"/><rect x="20" y="5" width="3" height="8" fill="#e88aa8"/><rect x="9" y="15" width="18" height="14" fill="#f2e2ce"/><rect x="10" y="29" width="7" height="10" fill="#f2e2ce"/><rect x="20" y="29" width="7" height="10" fill="#f2e2ce"/>',
@@ -112,12 +113,12 @@ function resetStage(){
  world=s.p.map(a=>({x:a[0],y:a[1],w:a[2],kind:a[3],timer:0,drop:0,triggered:false}));
  // Buracos são trechos sem chão; plataformas de passagem são preservadas.
  for(const gap of s.gaps||[])world=world.flatMap(p=>{if(p.kind!=='safe'||gap[0]>=p.x+p.w||gap[1]<=p.x)return[p];const out=[];if(gap[0]>p.x)out.push({...p,w:gap[0]-p.x});if(gap[1]<p.x+p.w)out.push({...p,x:gap[1],w:p.x+p.w-gap[1]});return out;});
- hazards=(s.h||[]).map(([x,type,y=400])=>({x,y,w:type==='wall'?24:34,h:type==='wall'?90:30,type,baseX:x,triggered:!['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring'].includes(type),timer:0,dir:1,active:false}));
+ hazards=(s.h||[]).map(([x,type,y=400])=>({x,y,w:type==='wall'?24:34,h:type==='wall'?90:30,type,baseX:x,triggered:!['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring','bomb','ceiling','chaser'].includes(type),timer:0,dir:1,active:false,drop:0,exploded:false}));
  coins=(s.c||[]).map(x=>({x,y:355,got:false}));
  camera=0;gravityDir=1;controlFlip=false;slippery=false;deathLock=0;toast=s.hint;toastTimer=150;
 }
-function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}
-function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<240){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 240 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
+function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 320 · ⭐ '+stars;}
+function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<320){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 320 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
 showMenu();
 panel.addEventListener('click',e=>{const c=e.target.closest('[data-character]');if(c){selectedCharacter=c.dataset.character;showMenu();return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start'||a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
@@ -153,8 +154,11 @@ function draw(){
  ctx.clearRect(0,0,900,480);const g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#17152b');g.addColorStop(1,'#29243d');ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
  for(let i=0;i<9;i++)rect(i*115-(camera*.15%115),115+(i%3)*35,65,13,'#403956');
  world.forEach(p=>{if(p.kind==='fake'&&p.timer<0)return;if(p.kind==='crumble'&&p.timer<0)return;const yy=p.y+p.drop;rect(p.x,yy,p.w,500-yy,'#554d65');rect(p.x,yy,p.w,9,p.kind==='fake'?'#c68c54':'#b8b1c8');if(p.kind==='fake'&&p.timer>0)rect(p.x+8,yy+15,p.w-16,3,'#e4a04e');});
- hazards.forEach(h=>{if(!h.triggered&&['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring'].includes(h.type))return;
+ hazards.forEach(h=>{if(!h.triggered&&['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring','bomb','ceiling','chaser'].includes(h.type))return;
  if(h.type==='wall')rect(h.x,310,h.w,90,'#c65b5b');
+ else if(h.type==='bomb'){ctx.fillStyle=h.exploded?'#ff9b38':'#e34b39';ctx.beginPath();ctx.arc(h.x+17,h.y-18,h.exploded?Math.max(17,75-h.timer*2):13,0,Math.PI*2);ctx.fill();if(!h.exploded)rect(h.x+14,h.y-34,7,5,'#ffd447');}
+ else if(h.type==='ceiling'){rect(h.x,h.y-90+h.drop,34,12,'#8f9bad');for(let k=0;k<3;k++){ctx.fillStyle='#ef5965';ctx.beginPath();ctx.moveTo(h.x+k*12,h.y-78+h.drop);ctx.lineTo(h.x+6+k*12,h.y-58+h.drop);ctx.lineTo(h.x+12+k*12,h.y-78+h.drop);ctx.fill();}}
+ else if(h.type==='chaser'){rect(h.x,h.y-28,34,24,'#9b63df');rect(h.x+7,h.y-22,5,5,'#fff');rect(h.x+22,h.y-22,5,5,'#fff');}
  else if(h.type==='saw'){ctx.fillStyle='#c9c9d2';ctx.beginPath();ctx.arc(h.x+17,h.y,16,0,Math.PI*2);ctx.fill();rect(h.x+4,h.y-2,26,4,'#555');}
  else if(h.type==='spring')rect(h.x,h.y-8,34,8,'#68d9a0');
  else {ctx.fillStyle='#f04b58';ctx.beginPath();ctx.moveTo(h.x,h.y+5);ctx.lineTo(h.x+17,h.y-25);ctx.lineTo(h.x+34,h.y+5);ctx.closePath();ctx.fill();}
@@ -172,16 +176,22 @@ function tick(){
  const oldBottom=player.y+player.h,oldTop=player.y;
  player.x=Math.max(0,Math.min(870,player.x+player.vx));player.vy+=.58*gravityDir;player.vy=Math.max(-15,Math.min(15,player.vy));player.y+=player.vy;player.on=false;
  // Gatilhos por aproximação: sempre no mesmo ponto em cada tentativa.
- for(const h of hazards){const d=Math.abs((player.x+player.w/2)-(h.x+h.w/2));if(['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring'].includes(h.type)&&!h.triggered&&d<=(h.type==='pop'?100:58)){h.triggered=true;h.timer=0;
+ for(const h of hazards){const d=Math.abs((player.x+player.w/2)-(h.x+h.w/2));if(['hidden','pop','wall','cointrap','fakeDoor','flip','warp','gravity','spring','bomb','ceiling','chaser'].includes(h.type)&&!h.triggered&&d<=(h.type==='pop'?100:58)){h.triggered=true;h.timer=h.type==='bomb'?85:0;h.active=['bomb','ceiling','chaser'].includes(h.type);
  if(h.type==='flip')controlFlip=true;if(h.type==='gravity'){player.vy=-14;}if(h.type==='warp'){player.x=player.x<450?590:230;}if(h.type==='spring')player.vy=-16;if(h.type==='fakeDoor'){h.x=835;toast='A porta era uma armadilha!';toastTimer=50;}}
  if(h.type==='wall'&&h.triggered){h.x=Math.max(240,h.x-1.7);}
+ if(h.type==='bomb'&&h.active){if(h.timer>0)h.timer--;else{h.exploded=true;if(h.timer===0)h.timer=22;else h.timer--;if(h.timer<=-1)h.active=false;}}
+ if(h.type==='ceiling'&&h.active)h.drop=Math.min(112,h.drop+5.5);
+ if(h.type==='chaser'&&h.active)h.x+=Math.sign((player.x+player.w/2)-(h.x+17))*(1.05+Math.min(1.1,level/320));
  if(h.type==='saw'){h.x=h.baseX+Math.sin(frame/28)*72;}
  if(h.type==='moving'||h.type==='pop'){if(h.triggered){h.x+=h.dir*2.2;if(Math.abs(h.x-h.baseX)>55)h.dir*=-1;}}
  }
  for(const p of world){if(p.drop>0||(p.triggered&&p.timer<=0))continue;const py=p.y+p.drop;if(player.x+player.w>p.x&&player.x<p.x+p.w&&oldBottom<=py+12&&player.y+player.h>=py&&player.vy*gravityDir>=0&&gravityDir===1){player.y=py-player.h;player.vy=0;player.on=true;if(p.kind==='fake'&&!p.triggered){p.triggered=true;p.timer=38;}if(p.kind==='crumble'&&!p.triggered){p.triggered=true;p.timer=level===16?55:24;}}}
  world.forEach(p=>{if(p.triggered&&p.timer>0)p.timer--;else if(p.triggered&&p.timer===0)p.drop=Math.min(120,p.drop+(level===16?1.5:4.5));});
  // Armadilhas de colisão
- for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.type==='cointrap'?h.y-25:h.y-24,w:h.w,h:h.type==='wall'?90:h.type==='saw'?30:29};
+ for(const h of hazards){if(!h.triggered)continue;let box={x:h.x,y:h.type==='wall'?310:h.type==='saw'?h.y-15:h.type==='ceiling'?h.y-90+h.drop:h.type==='bomb'?(h.exploded?h.y-95:h.y-30):h.type==='chaser'?h.y-28:h.type==='cointrap'?h.y-25:h.y-24,w:h.type==='bomb'&&h.exploded?150:h.w,h:h.type==='wall'?90:h.type==='saw'?30:h.type==='ceiling'?28:h.type==='bomb'&&h.exploded?120:29};
+ if(h.type==='bomb'&&!h.exploded)continue;
+ if(h.type==='bomb'&&h.exploded&&h.timer<0)continue;
+ if(h.type==='ceiling'&&h.drop<18)continue;
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
  }
  for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;stars++;stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}
