@@ -144,99 +144,77 @@ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y
 
 function drawPlayer(){
  const x=player.x+player.w/2,y=player.y+player.h;
- const dir=player.face||1, moving=player.on&&Math.abs(player.vx)>.4;
- const step=moving?Math.sin(frame*.34)*2:0;
- ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*.82,.82);
- const px=(a,b,w,h,c)=>rect(a,b,w,h,c);
- const outline='#21182f', ink='#17132e', shine='#fff4df';
- const pal={
-  rabbit:{base:'#f5eadb',light:'#fff8ed',shade:'#c8b6a2',deep:'#a18c7a',pink:'#ed91ae'},
-  horse:{base:'#bd7948',light:'#e4a36a',shade:'#805034',deep:'#563526',pink:'#e9b7a0'},
-  fox:{base:'#f07832',light:'#ffad54',shade:'#b94725',deep:'#87351f',cream:'#fff0dc'},
-  bird:{base:'#65c9ed',light:'#a8eaff',shade:'#398dbb',deep:'#24648e',yellow:'#ffd447'},
-  turtle:{base:'#79d477',light:'#b5ee83',shade:'#438b50',deep:'#2e603c',shell:'#477e48'}
+ const dir=player.face||1, moving=player.on&&Math.abs(player.vx)>.35;
+ const run=moving?Math.sin(frame*.32):0, bob=moving?Math.abs(Math.sin(frame*.32))*1.5:0;
+ ctx.save();ctx.translate(Math.round(x),Math.round(y-bob));ctx.scale(dir,1);
+ const stroke='#241a35', dark='#30203a', white='#fff8ed';
+ const colors={
+ rabbit:{fur:'#f4e6d4',light:'#fff8ed',shade:'#c8b29b',pink:'#e98eaa'},
+ horse:{fur:'#b97845',light:'#e6ad78',shade:'#815033',mane:'#49302b',muzzle:'#e8b7a0'},
+ fox:{fur:'#ed762f',light:'#ffad55',shade:'#b74627',cream:'#fff0d9'},
+ bird:{fur:'#61c5e8',light:'#a9e9f8',shade:'#348bb7',beak:'#ffc83d'},
+ turtle:{fur:'#75c96c',light:'#b6e77a',shade:'#3e8049',shell:'#4b7848'}
  };
- const p=pal[selectedCharacter]||pal.rabbit;
- // Sombra e patas: animação curta sem alterar a área de colisão.
- px(-12,-2,24,4,'#100d20');
+ const p=colors[selectedCharacter]||colors.rabbit;
+ function shape(draw,fill=p.fur,line=stroke,w=2){ctx.beginPath();draw();ctx.fillStyle=fill;ctx.fill();if(line){ctx.lineWidth=w;ctx.strokeStyle=line;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();}}
+ function oval(cx,cy,rx,ry,fill){shape(()=>ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2),fill);}
+ function limb(x1,y1,x2,y2,color,width=6){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=stroke;ctx.lineWidth=width+3;ctx.lineCap='round';ctx.stroke();ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+ // Sombra suave separa o personagem do chão.
+ ctx.save();ctx.globalAlpha=.28;oval(0,-1,17,3,'#080713');ctx.restore();
  if(selectedCharacter==='rabbit'){
-  // Orelhas longas com interior rosado.
-  px(-11,-59,9,27,outline);px(3,-59,9,27,outline);
-  px(-9,-57,5,22,p.shade);px(5,-57,5,22,p.shade);
-  px(-8,-55,3,17,p.pink);px(6,-55,3,17,p.pink);
-  // Corpo, barriga e braços.
-  px(-14,-38,28,24,outline);px(-12,-36,24,20,p.base);
-  px(-7,-31,14,13,p.light);px(-16,-32,6,15,outline);px(-14,-30,4,11,p.base);
-  px(10,-32,6,15,outline);px(10,-30,4,11,p.base);
-  px(-10,-17,20,16,outline);px(-8,-15,16,13,p.base);px(-5,-13,10,8,p.light);
-  px(-9,-5+step,8,7,outline);px(2,-5-step,8,7,outline);
-  px(-7,-5+step,4,5,p.shade);px(4,-5-step,4,5,p.shade);
-  px(-16,-24,4,4,p.light);
+  // Orelhas altas, com interior rosa e pontas arredondadas.
+  shape(()=>{ctx.moveTo(-10,-39);ctx.quadraticCurveTo(-17,-69,-9,-72);ctx.quadraticCurveTo(1,-72,-2,-39);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(-8,-43);ctx.quadraticCurveTo(-13,-65,-9,-67);ctx.quadraticCurveTo(-4,-65,-5,-43);ctx.closePath();},p.pink,null);
+  shape(()=>{ctx.moveTo(3,-39);ctx.quadraticCurveTo(1,-69,10,-72);ctx.quadraticCurveTo(19,-69,12,-38);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(6,-43);ctx.quadraticCurveTo(5,-64,10,-67);ctx.quadraticCurveTo(14,-64,9,-43);ctx.closePath();},p.pink,null);
+  limb(-8,-13,-10,-4,p.shade,6);limb(7,-13,9,-4,p.shade,6);
+  oval(0,-26,14,17,p.fur);oval(2,-21,8,9,p.light);
+  oval(9,-47,13,12,p.fur);oval(13,-42,7,5,p.light);
+  oval(15,-45,2.2,2.8,dark);oval(15.7,-46,0.8,1,white);
+  oval(20,-39,2.2,1.7,p.pink);oval(-5,-37,4,4,p.light);
  }else if(selectedCharacter==='horse'){
-  // Pescoço e cabeça com crina, focinho e orelhas.
-  px(-14,-39,26,25,outline);px(-12,-37,22,21,p.base);
-  px(1,-53,20,25,outline);px(3,-51,16,21,p.base);
-  px(5,-47,10,9,p.light);px(12,-42,9,8,p.shade);
-  px(3,-56,6,10,outline);px(5,-54,3,7,p.base);
-  px(15,-56,6,10,outline);px(16,-54,3,7,p.base);
-  px(-1,-52,7,23,p.deep);px(3,-47,5,15,p.deep);px(8,-51,4,8,p.shade);
-  px(-17,-34,7,17,outline);px(-15,-32,4,13,p.base);
-  px(10,-34,7,17,outline);px(12,-32,4,13,p.base);
-  px(-10,-17,9,17,outline);px(3,-17,9,17,outline);
-  px(-8,-15,5,13,p.base);px(5,-15,5,13,p.base);
-  px(-11,-3+step,10,4,p.deep);px(3,-3-step,10,4,p.deep);
-  px(16,-36,3,2,p.deep);
+  // Cavalo com focinho comprido, crina e quatro patas.
+  limb(-8,-16,-10,-4,p.shade,6);limb(7,-16,9,-4,p.shade,6);
+  shape(()=>{ctx.moveTo(-11,-38);ctx.quadraticCurveTo(-8,-51,1,-52);ctx.lineTo(8,-43);ctx.lineTo(5,-25);ctx.lineTo(-9,-25);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(0,-48);ctx.quadraticCurveTo(5,-65,18,-60);ctx.quadraticCurveTo(29,-53,24,-39);ctx.quadraticCurveTo(20,-31,7,-35);ctx.lineTo(1,-41);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(5,-57);ctx.lineTo(7,-67);ctx.lineTo(13,-60);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(17,-59);ctx.lineTo(22,-66);ctx.lineTo(24,-55);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(2,-56);ctx.quadraticCurveTo(6,-67,13,-64);ctx.lineTo(10,-55);ctx.lineTo(15,-59);ctx.lineTo(13,-48);ctx.lineTo(5,-45);ctx.closePath();},p.mane);
+  shape(()=>{ctx.moveTo(19,-46);ctx.quadraticCurveTo(28,-45,29,-38);ctx.quadraticCurveTo(24,-32,15,-36);ctx.closePath();},p.muzzle);
+  oval(18,-49,2,2,dark);oval(18.5,-49.5,.7,.8,white);
+  oval(27,-38,1.5,1.2,dark);
  }else if(selectedCharacter==='fox'){
-  // Orelhas pontudas, máscara clara e cauda volumosa.
-  px(-18,-31,13,17,outline);px(-16,-29,9,13,p.shade);px(-16,-27,6,9,p.cream);
-  px(-13,-52,12,20,outline);px(3,-52,12,20,outline);
-  px(-11,-50,8,15,p.base);px(5,-50,8,15,p.base);
-  px(-9,-48,4,8,p.cream);px(7,-48,4,8,p.cream);
-  px(-13,-38,26,24,outline);px(-11,-36,22,20,p.base);
-  px(-9,-31,18,13,p.cream);px(-5,-27,11,8,p.light);
-  px(5,-30,13,9,outline);px(8,-28,9,5,p.cream);px(15,-26,3,3,ink);
-  px(-17,-33,6,15,outline);px(-15,-31,3,11,p.base);
-  px(11,-34,6,15,outline);px(13,-32,3,11,p.base);
-  px(-10,-17,9,16,outline);px(3,-17,9,16,outline);
-  px(-8,-15,5,12,p.base);px(5,-15,5,12,p.base);
-  px(-12,-3+step,10,4,p.cream);px(3,-3-step,10,4,p.cream);
-  px(-16,-22,7,4,p.deep);
+  // Raposa com orelhas triangulares, peito branco e cauda de ponta clara.
+  shape(()=>{ctx.moveTo(-10,-35);ctx.quadraticCurveTo(-27,-39,-25,-22);ctx.quadraticCurveTo(-18,-17,-10,-26);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(-22,-25);ctx.quadraticCurveTo(-25,-19,-19,-20);ctx.closePath();},p.cream,null);
+  limb(-8,-15,-10,-4,p.shade,6);limb(7,-15,9,-4,p.shade,6);
+  oval(0,-27,14,17,p.fur);shape(()=>{ctx.moveTo(-7,-35);ctx.quadraticCurveTo(0,-20,8,-34);ctx.quadraticCurveTo(9,-17,0,-14);ctx.quadraticCurveTo(-9,-17,-7,-35);},p.cream,null);
+  shape(()=>{ctx.moveTo(-12,-43);ctx.lineTo(-15,-66);ctx.quadraticCurveTo(-4,-64,-1,-49);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(4,-49);ctx.quadraticCurveTo(9,-66,20,-65);ctx.lineTo(15,-42);ctx.closePath();},p.fur);
+  shape(()=>{ctx.moveTo(-10,-43);ctx.quadraticCurveTo(-5,-58,8,-56);ctx.quadraticCurveTo(23,-55,23,-42);ctx.quadraticCurveTo(21,-30,8,-31);ctx.lineTo(-4,-34);ctx.closePath();},p.fur);
+  oval(14,-43,7,5,p.cream);shape(()=>{ctx.moveTo(15,-42);ctx.quadraticCurveTo(27,-43,28,-37);ctx.quadraticCurveTo(23,-32,13,-36);ctx.closePath();},p.cream);
+  oval(15,-47,2,2,dark);oval(15.6,-47.5,.7,.8,white);oval(27,-37,2,1.5,dark);
  }else if(selectedCharacter==='bird'){
-  // Asas, penugem, bico e pequenas penas da cauda.
-  px(-13,-39,26,26,outline);px(-11,-37,22,22,p.base);
-  px(-8,-49,17,16,outline);px(-6,-47,13,12,p.base);
-  px(-5,-46,9,5,p.light);px(-2,-54,5,9,p.deep);px(3,-52,5,7,p.deep);
-  px(-18,-36,11,19,outline);px(-16,-34,8,15,p.shade);
-  px(-14,-33,5,10,p.light);px(8,-36,11,19,outline);px(10,-34,7,15,p.shade);
-  px(11,-40,14,7,outline);px(13,-39,11,4,p.yellow);px(23,-38,3,3,'#e88a35');
-  px(-8,-19,16,7,p.light);px(-6,-17,12,3,p.base);
-  px(-8,-14,7,13,outline);px(2,-14,7,13,outline);
-  px(-6,-12,3,9,p.yellow);px(4,-12,3,9,p.yellow);
-  px(-11,-2+step,10,4,p.yellow);px(2,-2-step,10,4,p.yellow);
+  // Passarinho redondo, asas laterais, bico e penas da cauda.
+  limb(-5,-12,-7,-4,'#e6a72e',4);limb(6,-12,8,-4,'#e6a72e',4);
+  shape(()=>{ctx.moveTo(-10,-30);ctx.quadraticCurveTo(-22,-38,-19,-24);ctx.quadraticCurveTo(-17,-18,-9,-20);ctx.closePath();},p.shade);
+  oval(0,-31,15,18,p.fur);oval(-2,-39,10,9,p.light);
+  shape(()=>{ctx.moveTo(12,-35);ctx.quadraticCurveTo(25,-39,25,-27);ctx.quadraticCurveTo(18,-23,12,-29);ctx.closePath();},p.shade);
+  shape(()=>{ctx.moveTo(12,-40);ctx.lineTo(26,-36);ctx.lineTo(13,-31);ctx.closePath();},p.beak);
+  oval(7,-43,2.4,2.8,dark);oval(7.7,-44,1,1,white);
+  shape(()=>{ctx.moveTo(-7,-47);ctx.quadraticCurveTo(-4,-56,1,-49);ctx.closePath();},p.shade,null);
  }else{
-  // Casco segmentado, cabeça, patas e manchas da carapaça.
-  px(-16,-32,32,24,outline);px(-14,-30,28,20,p.deep);
-  px(-12,-29,24,16,p.shell);px(-7,-28,14,12,p.shade);
-  px(-5,-27,10,9,p.base);px(-2,-26,5,6,p.light);
-  px(-7,-47,19,18,outline);px(-5,-45,15,14,p.base);
-  px(-3,-43,10,8,p.light);px(5,-39,4,4,ink);px(6,-40,2,2,shine);
-  px(-19,-29,9,13,outline);px(-17,-27,6,10,p.base);
-  px(10,-29,9,13,outline);px(11,-27,6,10,p.base);
-  px(-12,-15,10,14,outline);px(3,-15,10,14,outline);
-  px(-10,-13,6,10,p.base);px(5,-13,6,10,p.base);
-  px(-14,-3+step,10,4,p.light);px(4,-3-step,10,4,p.light);
-  px(-9,-26,4,3,p.light);px(6,-28,4,3,p.light);
+  // Tartaruga com casco alto e dividido, cabeça e patas curtas.
+  limb(-9,-17,-11,-5,p.fur,7);limb(9,-17,11,-5,p.fur,7);
+  shape(()=>{ctx.moveTo(-16,-31);ctx.quadraticCurveTo(-17,-53,0,-54);ctx.quadraticCurveTo(18,-53,17,-31);ctx.quadraticCurveTo(13,-19,0,-20);ctx.quadraticCurveTo(-13,-19,-16,-31);},p.shell);
+  shape(()=>{ctx.moveTo(-10,-34);ctx.quadraticCurveTo(-9,-47,0,-48);ctx.quadraticCurveTo(11,-47,11,-34);ctx.quadraticCurveTo(7,-27,0,-28);ctx.closePath();},p.shade,null);
+  shape(()=>{ctx.moveTo(-2,-48);ctx.lineTo(0,-29);ctx.moveTo(-12,-39);ctx.lineTo(12,-39);},null,p.light,1.5);
+  shape(()=>{ctx.moveTo(7,-39);ctx.quadraticCurveTo(17,-47,25,-39);ctx.quadraticCurveTo(28,-30,18,-27);ctx.lineTo(8,-30);ctx.closePath();},p.fur);
+  oval(20,-37,2,2,dark);oval(20.6,-37.6,.8,.8,white);
+  oval(-14,-24,3,3,p.light);
  }
- // Olhos com brilho e pequenos detalhes de expressão.
- if(selectedCharacter==='horse'){
-  px(13,-46,4,5,ink);px(14,-46,2,2,shine);px(20,-39,3,2,p.deep);
- }else if(selectedCharacter==='bird'){
-  px(3,-43,4,5,ink);px(4,-43,2,2,shine);
- }else if(selectedCharacter==='turtle'){
-  px(5,-40,4,4,ink);px(6,-40,2,2,shine);
- }else{
-  px(3,-34,4,5,ink);px(4,-34,2,2,shine);
- }
+ // Brilho de acabamento no corpo.
+ if(selectedCharacter!=='bird'&&selectedCharacter!=='horse')oval(-7,-29,2,4,p.light);
  ctx.restore();
 }
 function draw(){
