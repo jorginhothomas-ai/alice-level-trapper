@@ -138,7 +138,7 @@ function startLevel(n){level=n;resetStage();playing=true;document.querySelector(
 function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;document.querySelector('#menuBtn').style.display='none';overlay.style.display='flex';if(level<320){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 320 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
 showMenu();
 panel.addEventListener('click',e=>{const c=e.target.closest('[data-character]');if(c){selectedCharacter=c.dataset.character;showMenu();return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start')startLevel(level);if(a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+document.querySelector('#menuBtn').addEventListener('click',showMenu);\nfunction rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
 function drawPlayer(){
  const x=player.x+player.w/2,y=player.y+player.h,run=player.on?Math.sin(frame*.28):0;
