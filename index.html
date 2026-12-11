@@ -105,7 +105,7 @@ function characterSvg(kind){
 function showMenu(){
  playing=false;overlay.style.display='flex';
  const chars=[['rabbit','Coelho','🐰'],['horse','Cavalo','🐴'],['fox','Raposa','🦊'],['bird','Passarinho','🐦'],['turtle','Tartaruga','🐢']];
- panel.innerHTML='<h2>Alice Level Trapper</h2><p>Escolha seu personagem em pixel art!</p><div class="cards">'+chars.map(([id,name])=>'<button class="card '+(selectedCharacter===id?'selected':'')+'" data-character="'+id+'" aria-pressed="'+(selectedCharacter===id)+'">'+characterSvg(id)+'<span>'+name+'</span><small>'+(selectedCharacter===id?'Selecionado':'Escolher')+'</small></button>').join('')+'</div><p>Chegue à porta e desconfie de tudo!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p>';
+ panel.innerHTML='<h2>Alice Level Trapper</h2><p>Escolha seu personagem em pixel art! São 320 fases com dificuldade crescente.</p><div class="cards">'+chars.map(([id,name])=>'<button class="card '+(selectedCharacter===id?'selected':'')+'" data-character="'+id+'" aria-pressed="'+(selectedCharacter===id)+'">'+characterSvg(id)+'<span>'+name+'</span><small>'+(selectedCharacter===id?'Selecionado':'Escolher')+'</small></button>').join('')+'</div><p>Chegue à porta e desconfie de tudo!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p>';
 }
 function resetStage(){
  const s=stages[Math.min(level-1,stages.length-1)];
@@ -194,7 +194,7 @@ function tick(){
  if(h.type==='ceiling'&&h.drop<18)continue;
  if(player.x+player.w>box.x+3&&player.x<box.x+box.w-3&&player.y+player.h>box.y+3&&player.y<box.y+box.h-3){fail();return;}
  }
- for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;stars++;stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}
+ for(const c of coins)if(!c.got&&player.x+player.w>c.x-9&&player.x<c.x+9&&player.y+player.h>c.y-9&&player.y<c.y+9){c.got=true;stars++;stats.textContent='Fase '+level+' / 320 · ⭐ '+stars;}
  if(player.y>510||player.y< -100){fail();return;}
  if(player.jumpBuffer>0&&player.on){player.vy=-12.4;player.on=false;player.jumpBuffer=0;}
  if(!keys.jump&&player.vy< -4)player.vy=-4;
