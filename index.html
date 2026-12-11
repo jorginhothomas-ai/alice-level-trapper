@@ -143,40 +143,100 @@ document.querySelector('#menuBtn').addEventListener('click',showMenu);
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
 function drawPlayer(){
- const x=player.x+player.w/2,y=player.y+player.h,run=player.on?Math.sin(frame*.28):0;
- const dir=player.face||1;
+ const x=player.x+player.w/2,y=player.y+player.h;
+ const dir=player.face||1, moving=player.on&&Math.abs(player.vx)>.4;
+ const step=moving?Math.sin(frame*.34)*2:0;
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*.82,.82);
- const px=(a,b,w,h,c)=>rect(a,b,w,h,c),outline='#211a32',eye='#17132e';
- const palettes={rabbit:{body:'#f4e8d8',shade:'#c9b8a4',accent:'#ed91ae'},horse:{body:'#b97845',shade:'#633d2d',accent:'#f0d2a0',mane:'#49302a'},fox:{body:'#f07832',shade:'#b94725',accent:'#fff0dc'},bird:{body:'#69c9ef',shade:'#398dbb',accent:'#ffd447',wing:'#3285ad'},turtle:{body:'#70cf70',shade:'#397d48',accent:'#b7e66a',shell:'#477e48'}};
- const p=palettes[selectedCharacter]||palettes.rabbit;
- px(-11,-3,23,3,'#100d20');
+ const px=(a,b,w,h,c)=>rect(a,b,w,h,c);
+ const outline='#21182f', ink='#17132e', shine='#fff4df';
+ const pal={
+  rabbit:{base:'#f5eadb',light:'#fff8ed',shade:'#c8b6a2',deep:'#a18c7a',pink:'#ed91ae'},
+  horse:{base:'#bd7948',light:'#e4a36a',shade:'#805034',deep:'#563526',pink:'#e9b7a0'},
+  fox:{base:'#f07832',light:'#ffad54',shade:'#b94725',deep:'#87351f',cream:'#fff0dc'},
+  bird:{base:'#65c9ed',light:'#a8eaff',shade:'#398dbb',deep:'#24648e',yellow:'#ffd447'},
+  turtle:{base:'#79d477',light:'#b5ee83',shade:'#438b50',deep:'#2e603c',shell:'#477e48'}
+ };
+ const p=pal[selectedCharacter]||pal.rabbit;
+ // Sombra e patas: animação curta sem alterar a área de colisão.
+ px(-12,-2,24,4,'#100d20');
  if(selectedCharacter==='rabbit'){
-  px(-10,-53,8,22,outline);px(2,-53,8,22,outline);px(-8,-51,4,17,p.body);px(4,-51,4,17,p.body);px(-7,-49,2,12,p.accent);px(5,-49,2,12,p.accent);
-  px(-13,-37,26,19,outline);px(-11,-35,22,15,p.body);px(-9,-22,18,17,outline);px(-7,-20,14,14,p.body);
-  px(-16,-32,5,13,outline);px(-14,-30,3,10,p.body);px(11,-32,5,13,outline);px(11,-30,3,10,p.body);
-  px(-8,-7,7,8,outline);px(2,-7,7,8,outline);px(-6,-7,4,6,p.body);px(4,-7,4,6,p.body);px(-9,-2,9,3,p.accent);px(1,-2,9,3,p.accent);
+  // Orelhas longas com interior rosado.
+  px(-11,-59,9,27,outline);px(3,-59,9,27,outline);
+  px(-9,-57,5,22,p.shade);px(5,-57,5,22,p.shade);
+  px(-8,-55,3,17,p.pink);px(6,-55,3,17,p.pink);
+  // Corpo, barriga e braços.
+  px(-14,-38,28,24,outline);px(-12,-36,24,20,p.base);
+  px(-7,-31,14,13,p.light);px(-16,-32,6,15,outline);px(-14,-30,4,11,p.base);
+  px(10,-32,6,15,outline);px(10,-30,4,11,p.base);
+  px(-10,-17,20,16,outline);px(-8,-15,16,13,p.base);px(-5,-13,10,8,p.light);
+  px(-9,-5+step,8,7,outline);px(2,-5-step,8,7,outline);
+  px(-7,-5+step,4,5,p.shade);px(4,-5-step,4,5,p.shade);
+  px(-16,-24,4,4,p.light);
  }else if(selectedCharacter==='horse'){
-  px(-13,-36,26,24,outline);px(-11,-34,22,20,p.body);px(2,-48,17,22,outline);px(4,-46,13,18,p.body);
-  px(4,-53,5,9,outline);px(6,-51,3,6,p.body);px(15,-53,5,9,outline);px(16,-51,3,6,p.body);
-  px(0,-48,5,18,p.mane);px(3,-38,17,4,p.accent);px(-16,-32,6,15,outline);px(-14,-30,4,12,p.body);px(10,-31,6,14,outline);px(10,-29,4,12,p.body);
-  px(-10,-15,8,13,outline);px(4,-15,8,13,outline);px(-8,-13,4,10,p.body);px(6,-13,4,10,p.body);px(-11,-2,9,3,p.shade);px(4,-2,9,3,p.shade);
+  // Pescoço e cabeça com crina, focinho e orelhas.
+  px(-14,-39,26,25,outline);px(-12,-37,22,21,p.base);
+  px(1,-53,20,25,outline);px(3,-51,16,21,p.base);
+  px(5,-47,10,9,p.light);px(12,-42,9,8,p.shade);
+  px(3,-56,6,10,outline);px(5,-54,3,7,p.base);
+  px(15,-56,6,10,outline);px(16,-54,3,7,p.base);
+  px(-1,-52,7,23,p.deep);px(3,-47,5,15,p.deep);px(8,-51,4,8,p.shade);
+  px(-17,-34,7,17,outline);px(-15,-32,4,13,p.base);
+  px(10,-34,7,17,outline);px(12,-32,4,13,p.base);
+  px(-10,-17,9,17,outline);px(3,-17,9,17,outline);
+  px(-8,-15,5,13,p.base);px(5,-15,5,13,p.base);
+  px(-11,-3+step,10,4,p.deep);px(3,-3-step,10,4,p.deep);
+  px(16,-36,3,2,p.deep);
  }else if(selectedCharacter==='fox'){
-  px(-12,-35,24,22,outline);px(-10,-33,20,18,p.body);px(-12,-49,10,17,outline);px(3,-49,10,17,outline);px(-10,-47,6,12,p.body);px(5,-47,6,12,p.body);
-  px(-8,-29,16,12,p.accent);px(5,-28,13,8,outline);px(8,-27,9,5,p.accent);px(-17,-34,7,14,outline);px(-15,-32,4,11,p.body);px(10,-34,7,14,outline);px(12,-32,3,11,p.body);
-  px(-9,-15,8,13,outline);px(3,-15,8,13,outline);px(-7,-13,4,10,p.body);px(5,-13,4,10,p.body);px(-12,-3,10,4,p.accent);px(3,-3,10,4,p.accent);px(-17,-22,9,5,outline);px(-16,-21,7,3,p.shade);
+  // Orelhas pontudas, máscara clara e cauda volumosa.
+  px(-18,-31,13,17,outline);px(-16,-29,9,13,p.shade);px(-16,-27,6,9,p.cream);
+  px(-13,-52,12,20,outline);px(3,-52,12,20,outline);
+  px(-11,-50,8,15,p.base);px(5,-50,8,15,p.base);
+  px(-9,-48,4,8,p.cream);px(7,-48,4,8,p.cream);
+  px(-13,-38,26,24,outline);px(-11,-36,22,20,p.base);
+  px(-9,-31,18,13,p.cream);px(-5,-27,11,8,p.light);
+  px(5,-30,13,9,outline);px(8,-28,9,5,p.cream);px(15,-26,3,3,ink);
+  px(-17,-33,6,15,outline);px(-15,-31,3,11,p.base);
+  px(11,-34,6,15,outline);px(13,-32,3,11,p.base);
+  px(-10,-17,9,16,outline);px(3,-17,9,16,outline);
+  px(-8,-15,5,12,p.base);px(5,-15,5,12,p.base);
+  px(-12,-3+step,10,4,p.cream);px(3,-3-step,10,4,p.cream);
+  px(-16,-22,7,4,p.deep);
  }else if(selectedCharacter==='bird'){
-  px(-12,-39,24,24,outline);px(-10,-37,20,20,p.body);px(-8,-48,16,13,outline);px(-6,-46,12,10,p.body);
-  px(-17,-35,9,16,outline);px(-15,-33,7,12,p.wing);px(8,-35,9,16,outline);px(10,-33,7,12,p.wing);px(8,-40,13,6,outline);px(10,-39,10,3,p.accent);
-  px(-8,-15,6,12,outline);px(2,-15,6,12,outline);px(-6,-13,3,9,p.accent);px(4,-13,3,9,p.accent);px(-10,-2,9,3,p.accent);px(2,-2,9,3,p.accent);
+  // Asas, penugem, bico e pequenas penas da cauda.
+  px(-13,-39,26,26,outline);px(-11,-37,22,22,p.base);
+  px(-8,-49,17,16,outline);px(-6,-47,13,12,p.base);
+  px(-5,-46,9,5,p.light);px(-2,-54,5,9,p.deep);px(3,-52,5,7,p.deep);
+  px(-18,-36,11,19,outline);px(-16,-34,8,15,p.shade);
+  px(-14,-33,5,10,p.light);px(8,-36,11,19,outline);px(10,-34,7,15,p.shade);
+  px(11,-40,14,7,outline);px(13,-39,11,4,p.yellow);px(23,-38,3,3,'#e88a35');
+  px(-8,-19,16,7,p.light);px(-6,-17,12,3,p.base);
+  px(-8,-14,7,13,outline);px(2,-14,7,13,outline);
+  px(-6,-12,3,9,p.yellow);px(4,-12,3,9,p.yellow);
+  px(-11,-2+step,10,4,p.yellow);px(2,-2-step,10,4,p.yellow);
  }else{
-  px(-13,-34,26,21,outline);px(-11,-32,22,17,p.shell);px(-8,-29,16,11,p.shade);px(-6,-45,15,15,outline);px(-4,-43,11,11,p.body);px(5,-40,3,3,p.accent);
-  px(-16,-28,7,12,outline);px(-14,-26,5,9,p.body);px(9,-28,7,12,outline);px(9,-26,5,9,p.body);px(-10,-15,8,12,outline);px(3,-15,8,12,outline);px(-8,-13,4,9,p.body);px(5,-13,4,9,p.body);px(-11,-2,9,3,p.accent);px(3,-2,9,3,p.accent);
+  // Casco segmentado, cabeça, patas e manchas da carapaça.
+  px(-16,-32,32,24,outline);px(-14,-30,28,20,p.deep);
+  px(-12,-29,24,16,p.shell);px(-7,-28,14,12,p.shade);
+  px(-5,-27,10,9,p.base);px(-2,-26,5,6,p.light);
+  px(-7,-47,19,18,outline);px(-5,-45,15,14,p.base);
+  px(-3,-43,10,8,p.light);px(5,-39,4,4,ink);px(6,-40,2,2,shine);
+  px(-19,-29,9,13,outline);px(-17,-27,6,10,p.base);
+  px(10,-29,9,13,outline);px(11,-27,6,10,p.base);
+  px(-12,-15,10,14,outline);px(3,-15,10,14,outline);
+  px(-10,-13,6,10,p.base);px(5,-13,6,10,p.base);
+  px(-14,-3+step,10,4,p.light);px(4,-3-step,10,4,p.light);
+  px(-9,-26,4,3,p.light);px(6,-28,4,3,p.light);
  }
- if(selectedCharacter==='horse'){px(13,-42,4,4,eye);px(14,-42,2,2,'#fff');px(18,-36,3,2,outline);}
- else if(selectedCharacter==='bird'){px(2,-41,4,5,eye);px(3,-41,2,2,'#fff');}
- else if(selectedCharacter==='turtle'){px(3,-38,4,4,eye);px(4,-38,2,2,'#fff');}
- else{px(3,-31,4,5,eye);px(4,-31,2,2,'#fff');}
- if(player.on&&Math.abs(run)>.75){px(-7,-8,5,3,p.shade);px(3,-8,5,3,p.shade);}
+ // Olhos com brilho e pequenos detalhes de expressão.
+ if(selectedCharacter==='horse'){
+  px(13,-46,4,5,ink);px(14,-46,2,2,shine);px(20,-39,3,2,p.deep);
+ }else if(selectedCharacter==='bird'){
+  px(3,-43,4,5,ink);px(4,-43,2,2,shine);
+ }else if(selectedCharacter==='turtle'){
+  px(5,-40,4,4,ink);px(6,-40,2,2,shine);
+ }else{
+  px(3,-34,4,5,ink);px(4,-34,2,2,shine);
+ }
  ctx.restore();
 }
 function draw(){
