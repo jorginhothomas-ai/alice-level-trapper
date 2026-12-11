@@ -57,7 +57,7 @@ const stages=[
  {name:'Wraparound',hint:'As bordas podem enganar.',p:[[0,400,900,'safe']],gaps:[],h:[[420,'pop'],[690,'moving']]},
  {name:'Final',hint:'Todas as pegadinhas juntas!',p:[[0,400,190,'safe'],[235,400,125,'fake'],[410,350,125,'crumble'],[585,400,125,'safe'],[760,400,140,'safe']],gaps:[],h:[[280,'hidden'],[465,'moving'],[650,'pop'],[800,'hidden']]}
 ];
-// Gera 240 percursos diferentes, com layouts próprios e dificuldade crescente.
+// Gera 304 percursos adicionais, com layouts próprios e dificuldade crescente.
 function makeGeneratedStage(n){
  let seed=(n*2654435761)>>>0;
  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -166,10 +166,10 @@ function draw(){
  coins.forEach(c=>{if(!c.got){ctx.fillStyle='#ffd447';ctx.beginPath();ctx.arc(c.x,c.y,9,0,Math.PI*2);ctx.fill();}});
  // Porta de saída
  rect(835,292,48,108,'#e9d26a');rect(842,300,34,100,'#5d526d');rect(868,348,4,4,'#fff');
- drawPlayer();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('FASE '+level+' / 240',18,28);ctx.fillText(stages[level-1].name.toUpperCase(),18,52);
+ drawPlayer();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('FASE '+level+' / 320',18,28);ctx.fillText(stages[level-1].name.toUpperCase(),18,52);
 }
 function tick(){
- if(!playing)return;if(deathLock>0){deathLock--;if(deathLock===0){resetStage();stats.textContent='Fase '+level+' / 240 · ⭐ '+stars;}return;}frame++;
+ if(!playing)return;if(deathLock>0){deathLock--;if(deathLock===0){resetStage();stats.textContent='Fase '+level+' / 320 · ⭐ '+stars;}return;}frame++;
  const s=stages[level-1];let dir=(keys.right?1:0)-(keys.left?1:0);if(controlFlip)dir=-dir;
  const accel=slippery?.28:.68,friction=slippery?.94:.78,max=4.6;
  player.vx+=dir*accel;if(!dir)player.vx*=friction;player.vx=Math.max(-max,Math.min(max,player.vx));if(dir)player.face=dir;
