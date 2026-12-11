@@ -22,7 +22,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-acti
 .animal{display:block}
 button{font:inherit}
 .action{background:var(--gold);color:#25163d;border:0;border-radius:12px;padding:11px 18px;font-weight:900;cursor:pointer;margin:5px}
-.secondary{background:#55447f;color:white}
+.secondary{background:#55447f;color:white}\n#menuBtn{margin:0;padding:8px 12px;font-size:14px}
 #help{font-size:13px;color:#d8cfee;text-align:center}
 .controls{display:flex;justify-content:space-between;gap:12px}
 .pad{display:flex;gap:10px}
@@ -30,7 +30,7 @@ button{font:inherit}
 @media(max-width:520px){#app{padding:8px}.cards{grid-template-columns:repeat(3,1fr)}.ctrl{width:62px}}
 </style></head>
 <body><main id="app">
-<header><h1>Alice Level Trapper</h1><div class="pill" id="stats">Fase 1 · ⭐ 0</div></header>
+<header><h1>Alice Level Trapper</h1><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="pill" id="stats">Fase 1 · ⭐ 0</div><button class="action secondary" id="menuBtn" type="button" style="display:none">☰ Menu inicial</button></div></header>
 <div id="gamebox"><canvas id="game" width="900" height="480" aria-label="Jogo de plataforma"></canvas>
 <div id="overlay"><section class="panel" id="panel"><h2>Alice Level Trapper</h2><p>Um pequeno herói pixelado. Chegue até a porta e desconfie de tudo!</p><button class="action" data-action="start">Começar aventura</button><p>Use A/D ou ←/→ para andar e Espaço/↑ para pular.</p></section></div></div>
 <div class="controls"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><button class="ctrl" id="jump">⬆</button></div>
@@ -134,37 +134,47 @@ function resetStage(){
  coins=(s.c||[]).map(x=>({x,y:355,got:false}));
  camera=0;gravityDir=1;controlFlip=false;slippery=false;deathLock=0;toast=s.hint;toastTimer=150;
 }
-function startLevel(n){level=n;resetStage();playing=true;overlay.style.display='none';stats.textContent='Fase '+level+' / 320 · ⭐ '+stars;}
-function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;overlay.style.display='flex';if(level<320){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 320 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
+function startLevel(n){level=n;resetStage();playing=true;document.querySelector('#menuBtn').style.display='inline-block';overlay.style.display='none';stats.textContent='Fase '+level+' / 320 · ⭐ '+stars;}
+function fail(){if(!playing||deathLock>0)return;deathLock=42;player.vx=0;player.vy=-3;toast='Você morreu! Tentando novamente...';toastTimer=42;}function win(){if(!playing)return;playing=false;document.querySelector('#menuBtn').style.display='none';overlay.style.display='flex';if(level<320){panel.innerHTML='<h2>Fase '+level+' concluída!</h2><p>Boa! A próxima armadilha será diferente.</p><button class="action" data-action="next">Próxima fase ➜</button><button class="action secondary" data-action="retry">Repetir fase</button>';}else{panel.innerHTML='<h2>🏆 Você venceu!</h2><p>Você superou todas as 320 fases do Alice Level Trapper!</p><button class="action" data-action="again">Jogar novamente</button>';}}
 showMenu();
-panel.addEventListener('click',e=>{const c=e.target.closest('[data-character]');if(c){selectedCharacter=c.dataset.character;showMenu();return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start'||a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
+panel.addEventListener('click',e=>{const c=e.target.closest('[data-character]');if(c){selectedCharacter=c.dataset.character;showMenu();return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='start')startLevel(level);if(a==='again')startLevel(1);if(a==='next')startLevel(level+1);if(a==='retry')startLevel(level);});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
 function drawPlayer(){
  const x=player.x+player.w/2,y=player.y+player.h,run=player.on?Math.sin(frame*.28):0;
- const step=player.on?Math.round(run*3):0,dir=player.face||1;
- ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
- const px=(a,b,w,h,c)=>rect(a,b,w,h,c);
- const palettes={rabbit:{body:'#eee2d1',shade:'#c9b8a4',accent:'#e88aa8'},horse:{body:'#a96a3e',shade:'#633d2d',accent:'#e7c18a'},fox:{body:'#f07832',shade:'#b94725',accent:'#fff0dc'},bird:{body:'#66c8ed',shade:'#398dbb',accent:'#ffd447'},turtle:{body:'#65c86a',shade:'#397d48',accent:'#a7d85c'}};
+ const dir=player.face||1;
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*.82,.82);
+ const px=(a,b,w,h,c)=>rect(a,b,w,h,c),outline='#211a32',eye='#17132e';
+ const palettes={rabbit:{body:'#f4e8d8',shade:'#c9b8a4',accent:'#ed91ae'},horse:{body:'#b97845',shade:'#633d2d',accent:'#f0d2a0',mane:'#49302a'},fox:{body:'#f07832',shade:'#b94725',accent:'#fff0dc'},bird:{body:'#69c9ef',shade:'#398dbb',accent:'#ffd447',wing:'#3285ad'},turtle:{body:'#70cf70',shade:'#397d48',accent:'#b7e66a',shell:'#477e48'}};
  const p=palettes[selectedCharacter]||palettes.rabbit;
- // Base do corpo em blocos grandes para manter o visual pixel art.
+ px(-11,-3,23,3,'#100d20');
  if(selectedCharacter==='rabbit'){
-  px(-8,-49,5,17,p.body);px(3,-49,5,17,p.body);px(-7,-47,3,12,p.accent);px(4,-47,3,12,p.accent);
-  px(-9,-34,18,14,p.body);px(-7,-21,14,11,p.body);
+  px(-10,-53,8,22,outline);px(2,-53,8,22,outline);px(-8,-51,4,17,p.body);px(4,-51,4,17,p.body);px(-7,-49,2,12,p.accent);px(5,-49,2,12,p.accent);
+  px(-13,-37,26,19,outline);px(-11,-35,22,15,p.body);px(-9,-22,18,17,outline);px(-7,-20,14,14,p.body);
+  px(-16,-32,5,13,outline);px(-14,-30,3,10,p.body);px(11,-32,5,13,outline);px(11,-30,3,10,p.body);
+  px(-8,-7,7,8,outline);px(2,-7,7,8,outline);px(-6,-7,4,6,p.body);px(4,-7,4,6,p.body);px(-9,-2,9,3,p.accent);px(1,-2,9,3,p.accent);
  }else if(selectedCharacter==='horse'){
-  px(-9,-34,18,15,p.body);px(1,-42,12,16,p.body);px(1,-44,6,7,p.shade);px(8,-44,6,7,p.shade);px(-9,-36,6,12,p.shade);px(9,-29,8,5,p.accent);
+  px(-13,-36,26,24,outline);px(-11,-34,22,20,p.body);px(2,-48,17,22,outline);px(4,-46,13,18,p.body);
+  px(4,-53,5,9,outline);px(6,-51,3,6,p.body);px(15,-53,5,9,outline);px(16,-51,3,6,p.body);
+  px(0,-48,5,18,p.mane);px(3,-38,17,4,p.accent);px(-16,-32,6,15,outline);px(-14,-30,4,12,p.body);px(10,-31,6,14,outline);px(10,-29,4,12,p.body);
+  px(-10,-15,8,13,outline);px(4,-15,8,13,outline);px(-8,-13,4,10,p.body);px(6,-13,4,10,p.body);px(-11,-2,9,3,p.shade);px(4,-2,9,3,p.shade);
  }else if(selectedCharacter==='fox'){
-  px(-9,-34,18,15,p.body);px(-7,-41,6,9,p.body);px(3,-41,6,9,p.body);px(7,-30,12,7,p.body);px(15,-29,7,6,p.accent);px(-12,-24,5,9,p.shade);
+  px(-12,-35,24,22,outline);px(-10,-33,20,18,p.body);px(-12,-49,10,17,outline);px(3,-49,10,17,outline);px(-10,-47,6,12,p.body);px(5,-47,6,12,p.body);
+  px(-8,-29,16,12,p.accent);px(5,-28,13,8,outline);px(8,-27,9,5,p.accent);px(-17,-34,7,14,outline);px(-15,-32,4,11,p.body);px(10,-34,7,14,outline);px(12,-32,3,11,p.body);
+  px(-9,-15,8,13,outline);px(3,-15,8,13,outline);px(-7,-13,4,10,p.body);px(5,-13,4,10,p.body);px(-12,-3,10,4,p.accent);px(3,-3,10,4,p.accent);px(-17,-22,9,5,outline);px(-16,-21,7,3,p.shade);
  }else if(selectedCharacter==='bird'){
-  px(-8,-35,16,17,p.body);px(-6,-42,12,9,p.body);px(7,-31,10,5,p.accent);px(-14,-32,7,10,p.shade);px(-4,-18,3,7,p.accent);px(3,-18,3,7,p.accent);
+  px(-12,-39,24,24,outline);px(-10,-37,20,20,p.body);px(-8,-48,16,13,outline);px(-6,-46,12,10,p.body);
+  px(-17,-35,9,16,outline);px(-15,-33,7,12,p.wing);px(8,-35,9,16,outline);px(10,-33,7,12,p.wing);px(8,-40,13,6,outline);px(10,-39,10,3,p.accent);
+  px(-8,-15,6,12,outline);px(2,-15,6,12,outline);px(-6,-13,3,9,p.accent);px(4,-13,3,9,p.accent);px(-10,-2,9,3,p.accent);px(2,-2,9,3,p.accent);
  }else{
-  px(-10,-33,20,15,p.shade);px(-7,-38,15,10,p.accent);px(-13,-23,7,6,p.body);px(7,-23,7,6,p.body);px(-7,-18,5,7,p.body);px(3,-18,5,7,p.body);
+  px(-13,-34,26,21,outline);px(-11,-32,22,17,p.shell);px(-8,-29,16,11,p.shade);px(-6,-45,15,15,outline);px(-4,-43,11,11,p.body);px(5,-40,3,3,p.accent);
+  px(-16,-28,7,12,outline);px(-14,-26,5,9,p.body);px(9,-28,7,12,outline);px(9,-26,5,9,p.body);px(-10,-15,8,12,outline);px(3,-15,8,12,outline);px(-8,-13,4,9,p.body);px(5,-13,4,9,p.body);px(-11,-2,9,3,p.accent);px(3,-2,9,3,p.accent);
  }
- // Olhos e pernas animadas; a seleção persiste nas reinicializações.
- if(selectedCharacter!=='bird'&&selectedCharacter!=='turtle'){px(2,-31,3,3,'#17132e');}
- else{px(2,-35,3,3,'#17132e');}
- px(-7,-11,5,10+Math.max(0,step),p.shade);px(2,-11,5,10+Math.max(0,-step),p.shade);
- px(-8,-2+Math.max(0,step),7,3,p.accent);px(1,-2+Math.max(0,-step),7,3,p.accent);
+ if(selectedCharacter==='horse'){px(13,-42,4,4,eye);px(14,-42,2,2,'#fff');px(18,-36,3,2,outline);}
+ else if(selectedCharacter==='bird'){px(2,-41,4,5,eye);px(3,-41,2,2,'#fff');}
+ else if(selectedCharacter==='turtle'){px(3,-38,4,4,eye);px(4,-38,2,2,'#fff');}
+ else{px(3,-31,4,5,eye);px(4,-31,2,2,'#fff');}
+ if(player.on&&Math.abs(run)>.75){px(-7,-8,5,3,p.shade);px(3,-8,5,3,p.shade);}
  ctx.restore();
 }
 function draw(){
