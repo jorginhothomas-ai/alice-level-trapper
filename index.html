@@ -11,12 +11,12 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px;fle
 h1{font-size:clamp(22px,4vw,34px);margin:0;color:var(--gold);text-shadow:3px 3px #5a287c}
 .pill{background:#292149;border:2px solid #8060bb;border-radius:14px;padding:7px 12px;font-weight:700}
 #gamebox{position:relative;border:4px solid #9b6de0;border-radius:18px;overflow:hidden;background:#171332;box-shadow:0 12px 35px #0008}
-canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+canvas{display:block;width:100%;height:auto;image-rendering:auto;touch-action:none}
 #overlay{position:absolute;inset:0;background:#100d23df;display:flex;align-items:center;justify-content:center;padding:16px}
 .panel{width:min(700px,100%);max-height:100%;overflow:auto;background:#29204c;border:3px solid #a77cf0;border-radius:18px;padding:18px;text-align:center;box-shadow:0 8px 25px #0008}
 .panel h2{color:var(--gold);margin:0 0 8px;font-size:clamp(22px,4vw,30px)}
 .panel p{margin:7px 0 14px;color:#eee}
-.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.card.selected{border-color:var(--gold);background:#5a477f;box-shadow:0 0 0 2px #ffd44755}.pixel-preview{width:44px;height:44px;display:block;margin:0 auto 5px;image-rendering:pixelated}.card small{display:block;font-size:11px;color:#e5dcff;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.card.selected{border-color:var(--gold);background:#5a477f;box-shadow:0 0 0 2px #ffd44755}.pixel-preview{width:52px;height:52px;display:block;margin:0 auto 5px;image-rendering:auto;font-size:40px;line-height:52px}.card small{display:block;font-size:11px;color:#e5dcff;font-weight:600}
 .card{background:#3a3061;border:2px solid #7660a9;border-radius:13px;padding:10px 4px;cursor:pointer;color:white;font-weight:700;min-width:0}
 .card:focus,.card:hover{border-color:var(--gold);background:#51417e}
 .animal{display:block}
@@ -111,14 +111,8 @@ function makeGeneratedStage(n){
 }
 for(let i=16;i<320;i++)stages.push(makeGeneratedStage(i+1));
 function characterSvg(kind){
- const shapes={
- rabbit:'<rect x="11" y="1" width="5" height="15" fill="#f2e2ce"/><rect x="20" y="1" width="5" height="15" fill="#f2e2ce"/><rect x="11" y="5" width="3" height="8" fill="#e88aa8"/><rect x="20" y="5" width="3" height="8" fill="#e88aa8"/><rect x="9" y="15" width="18" height="14" fill="#f2e2ce"/><rect x="10" y="29" width="7" height="10" fill="#f2e2ce"/><rect x="20" y="29" width="7" height="10" fill="#f2e2ce"/>',
- horse:'<rect x="8" y="12" width="19" height="17" fill="#a96a3e"/><rect x="20" y="7" width="11" height="15" fill="#a96a3e"/><rect x="22" y="4" width="4" height="6" fill="#553522"/><rect x="29" y="5" width="4" height="6" fill="#553522"/><rect x="7" y="10" width="6" height="13" fill="#4b3028"/><rect x="10" y="29" width="5" height="10" fill="#75462e"/><rect x="22" y="29" width="5" height="10" fill="#75462e"/>',
- fox:'<rect x="6" y="16" width="22" height="14" fill="#f07832"/><rect x="3" y="12" width="8" height="9" fill="#f07832"/><rect x="8" y="8" width="6" height="8" fill="#f07832"/><rect x="23" y="8" width="6" height="8" fill="#f07832"/><rect x="27" y="17" width="9" height="7" fill="#f07832"/><rect x="31" y="17" width="6" height="7" fill="#fff0dc"/><rect x="10" y="29" width="6" height="10" fill="#f07832"/><rect x="22" y="29" width="6" height="10" fill="#f07832"/>',
- bird:'<rect x="10" y="11" width="20" height="20" fill="#66c8ed"/><rect x="13" y="5" width="14" height="10" fill="#66c8ed"/><rect x="27" y="16" width="10" height="5" fill="#ffd447"/><rect x="5" y="17" width="9" height="10" fill="#398dbb"/><rect x="13" y="31" width="4" height="8" fill="#ffd447"/><rect x="24" y="31" width="4" height="8" fill="#ffd447"/>',
- turtle:'<rect x="9" y="12" width="22" height="19" fill="#65c86a"/><rect x="12" y="7" width="16" height="17" fill="#a7d85c"/><rect x="15" y="15" width="13" height="12" fill="#397d48"/><rect x="4" y="27" width="8" height="7" fill="#65c86a"/><rect x="27" y="27" width="8" height="7" fill="#65c86a"/><rect x="12" y="31" width="6" height="7" fill="#65c86a"/><rect x="23" y="31" width="6" height="7" fill="#65c86a"/>'
- };
- return '<svg class="pixel-preview" viewBox="0 0 40 42" shape-rendering="crispEdges" aria-hidden="true">'+shapes[kind]+'<rect x="14" y="18" width="3" height="3" fill="#17132e"/><rect x="24" y="18" width="3" height="3" fill="#17132e"/></svg>';
+ const faces={rabbit:'🐰',horse:'🐴',fox:'🦊',bird:'🐦',turtle:'🐢'};
+ return '<span class="pixel-preview animal" role="img" aria-label="'+kind+'">'+(faces[kind]||'🐰')+'</span>';
 }
 function showMenu(){
  playing=false;overlay.style.display='flex';
@@ -143,78 +137,89 @@ document.querySelector('#menuBtn').addEventListener('click',showMenu);
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
 function drawPlayer(){
+ // Modelo visual 3D-cartoon desenhado no canvas. A física continua usando
+ // player.x/y/w/h: nada nesta função altera colisões ou movimento.
  const x=player.x+player.w/2,y=player.y+player.h;
- const dir=player.face||1, moving=player.on&&Math.abs(player.vx)>.35;
- const run=moving?Math.sin(frame*.32):0, bob=moving?Math.abs(Math.sin(frame*.32))*1.5:0;
+ const dir=player.face||1,moving=player.on&&Math.abs(player.vx)>.35;
+ const run=moving?Math.sin(frame*.32):0,bob=moving?Math.abs(Math.sin(frame*.32))*1.5:0;
  ctx.save();ctx.translate(Math.round(x),Math.round(y-bob));ctx.scale(dir,1);
- const stroke='#241a35', dark='#30203a', white='#fff8ed';
- const colors={
- rabbit:{fur:'#f4e6d4',light:'#fff8ed',shade:'#c8b29b',pink:'#e98eaa'},
- horse:{fur:'#b97845',light:'#e6ad78',shade:'#815033',mane:'#49302b',muzzle:'#e8b7a0'},
- fox:{fur:'#ed762f',light:'#ffad55',shade:'#b74627',cream:'#fff0d9'},
- bird:{fur:'#61c5e8',light:'#a9e9f8',shade:'#348bb7',beak:'#ffc83d'},
- turtle:{fur:'#75c96c',light:'#b6e77a',shade:'#3e8049',shell:'#4b7848'}
+ const palettes={
+ rabbit:{base:'#f4e6d4',light:'#fffaf2',shade:'#b99d83',inner:'#e985a8',accent:'#e9b6c9'},
+ horse:{base:'#b97845',light:'#efbd8b',shade:'#75452e',mane:'#49302b',muzzle:'#e9b7a0'},
+ fox:{base:'#ed762f',light:'#ffb35f',shade:'#a94024',cream:'#fff0d9',inner:'#d94f2d'},
+ bird:{base:'#61c5e8',light:'#b9f0fb',shade:'#287ba9',beak:'#ffc83d',wing:'#3d9ec8'},
+ turtle:{base:'#75c96c',light:'#c7f18a',shade:'#367747',shell:'#477747',shellLight:'#8dbb59'}
  };
- const p=colors[selectedCharacter]||colors.rabbit;
- function shape(draw,fill=p.fur,line=stroke,w=2){ctx.beginPath();draw();ctx.fillStyle=fill;ctx.fill();if(line){ctx.lineWidth=w;ctx.strokeStyle=line;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();}}
- function oval(cx,cy,rx,ry,fill){shape(()=>ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2),fill);}
- function limb(x1,y1,x2,y2,color,width=6){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=stroke;ctx.lineWidth=width+3;ctx.lineCap='round';ctx.stroke();ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
- // Sombra suave separa o personagem do chão.
- ctx.save();ctx.globalAlpha=.28;oval(0,-1,17,3,'#080713');ctx.restore();
- if(selectedCharacter==='rabbit'){
-  // Orelhas altas, com interior rosa e pontas arredondadas.
-  shape(()=>{ctx.moveTo(-10,-39);ctx.quadraticCurveTo(-17,-69,-9,-72);ctx.quadraticCurveTo(1,-72,-2,-39);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(-8,-43);ctx.quadraticCurveTo(-13,-65,-9,-67);ctx.quadraticCurveTo(-4,-65,-5,-43);ctx.closePath();},p.pink,null);
-  shape(()=>{ctx.moveTo(3,-39);ctx.quadraticCurveTo(1,-69,10,-72);ctx.quadraticCurveTo(19,-69,12,-38);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(6,-43);ctx.quadraticCurveTo(5,-64,10,-67);ctx.quadraticCurveTo(14,-64,9,-43);ctx.closePath();},p.pink,null);
-  limb(-8,-13,-10,-4,p.shade,6);limb(7,-13,9,-4,p.shade,6);
-  oval(0,-26,14,17,p.fur);oval(2,-21,8,9,p.light);
-  oval(9,-47,13,12,p.fur);oval(13,-42,7,5,p.light);
-  oval(15,-45,2.2,2.8,dark);oval(15.7,-46,0.8,1,white);
-  oval(20,-39,2.2,1.7,p.pink);oval(-5,-37,4,4,p.light);
- }else if(selectedCharacter==='horse'){
-  // Cavalo com focinho comprido, crina e quatro patas.
-  limb(-8,-16,-10,-4,p.shade,6);limb(7,-16,9,-4,p.shade,6);
-  shape(()=>{ctx.moveTo(-11,-38);ctx.quadraticCurveTo(-8,-51,1,-52);ctx.lineTo(8,-43);ctx.lineTo(5,-25);ctx.lineTo(-9,-25);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(0,-48);ctx.quadraticCurveTo(5,-65,18,-60);ctx.quadraticCurveTo(29,-53,24,-39);ctx.quadraticCurveTo(20,-31,7,-35);ctx.lineTo(1,-41);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(5,-57);ctx.lineTo(7,-67);ctx.lineTo(13,-60);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(17,-59);ctx.lineTo(22,-66);ctx.lineTo(24,-55);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(2,-56);ctx.quadraticCurveTo(6,-67,13,-64);ctx.lineTo(10,-55);ctx.lineTo(15,-59);ctx.lineTo(13,-48);ctx.lineTo(5,-45);ctx.closePath();},p.mane);
-  shape(()=>{ctx.moveTo(19,-46);ctx.quadraticCurveTo(28,-45,29,-38);ctx.quadraticCurveTo(24,-32,15,-36);ctx.closePath();},p.muzzle);
-  oval(18,-49,2,2,dark);oval(18.5,-49.5,.7,.8,white);
-  oval(27,-38,1.5,1.2,dark);
- }else if(selectedCharacter==='fox'){
-  // Raposa com orelhas triangulares, peito branco e cauda de ponta clara.
-  shape(()=>{ctx.moveTo(-10,-35);ctx.quadraticCurveTo(-27,-39,-25,-22);ctx.quadraticCurveTo(-18,-17,-10,-26);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(-22,-25);ctx.quadraticCurveTo(-25,-19,-19,-20);ctx.closePath();},p.cream,null);
-  limb(-8,-15,-10,-4,p.shade,6);limb(7,-15,9,-4,p.shade,6);
-  oval(0,-27,14,17,p.fur);shape(()=>{ctx.moveTo(-7,-35);ctx.quadraticCurveTo(0,-20,8,-34);ctx.quadraticCurveTo(9,-17,0,-14);ctx.quadraticCurveTo(-9,-17,-7,-35);},p.cream,null);
-  shape(()=>{ctx.moveTo(-12,-43);ctx.lineTo(-15,-66);ctx.quadraticCurveTo(-4,-64,-1,-49);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(4,-49);ctx.quadraticCurveTo(9,-66,20,-65);ctx.lineTo(15,-42);ctx.closePath();},p.fur);
-  shape(()=>{ctx.moveTo(-10,-43);ctx.quadraticCurveTo(-5,-58,8,-56);ctx.quadraticCurveTo(23,-55,23,-42);ctx.quadraticCurveTo(21,-30,8,-31);ctx.lineTo(-4,-34);ctx.closePath();},p.fur);
-  oval(14,-43,7,5,p.cream);shape(()=>{ctx.moveTo(15,-42);ctx.quadraticCurveTo(27,-43,28,-37);ctx.quadraticCurveTo(23,-32,13,-36);ctx.closePath();},p.cream);
-  oval(15,-47,2,2,dark);oval(15.6,-47.5,.7,.8,white);oval(27,-37,2,1.5,dark);
- }else if(selectedCharacter==='bird'){
-  // Passarinho redondo, asas laterais, bico e penas da cauda.
-  limb(-5,-12,-7,-4,'#e6a72e',4);limb(6,-12,8,-4,'#e6a72e',4);
-  shape(()=>{ctx.moveTo(-10,-30);ctx.quadraticCurveTo(-22,-38,-19,-24);ctx.quadraticCurveTo(-17,-18,-9,-20);ctx.closePath();},p.shade);
-  oval(0,-31,15,18,p.fur);oval(-2,-39,10,9,p.light);
-  shape(()=>{ctx.moveTo(12,-35);ctx.quadraticCurveTo(25,-39,25,-27);ctx.quadraticCurveTo(18,-23,12,-29);ctx.closePath();},p.shade);
-  shape(()=>{ctx.moveTo(12,-40);ctx.lineTo(26,-36);ctx.lineTo(13,-31);ctx.closePath();},p.beak);
-  oval(7,-43,2.4,2.8,dark);oval(7.7,-44,1,1,white);
-  shape(()=>{ctx.moveTo(-7,-47);ctx.quadraticCurveTo(-4,-56,1,-49);ctx.closePath();},p.shade,null);
- }else{
-  // Tartaruga com casco alto e dividido, cabeça e patas curtas.
-  limb(-9,-17,-11,-5,p.fur,7);limb(9,-17,11,-5,p.fur,7);
-  shape(()=>{ctx.moveTo(-16,-31);ctx.quadraticCurveTo(-17,-53,0,-54);ctx.quadraticCurveTo(18,-53,17,-31);ctx.quadraticCurveTo(13,-19,0,-20);ctx.quadraticCurveTo(-13,-19,-16,-31);},p.shell);
-  shape(()=>{ctx.moveTo(-10,-34);ctx.quadraticCurveTo(-9,-47,0,-48);ctx.quadraticCurveTo(11,-47,11,-34);ctx.quadraticCurveTo(7,-27,0,-28);ctx.closePath();},p.shade,null);
-  ctx.beginPath();ctx.moveTo(-2,-48);ctx.lineTo(0,-29);ctx.moveTo(-12,-39);ctx.lineTo(12,-39);ctx.strokeStyle=p.light;ctx.lineWidth=1.5;ctx.stroke();
-  shape(()=>{ctx.moveTo(7,-39);ctx.quadraticCurveTo(17,-47,25,-39);ctx.quadraticCurveTo(28,-30,18,-27);ctx.lineTo(8,-30);ctx.closePath();},p.fur);
-  oval(20,-37,2,2,dark);oval(20.6,-37.6,.8,.8,white);
-  oval(-14,-24,3,3,p.light);
+ const p=palettes[selectedCharacter]||palettes.rabbit;
+ function grad(x1,y1,x2,y2,stops){const g=ctx.createLinearGradient(x1,y1,x2,y2);stops.forEach(v=>g.addColorStop(v[0],v[1]));return g;}
+ function ell(cx,cy,rx,ry,stops,outline=true){
+  ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
+  ctx.fillStyle=Array.isArray(stops)?grad(cx-rx,cy-ry,cx+rx,cy+ry,stops):stops;ctx.fill();
+  if(outline){ctx.lineWidth=1.8;ctx.strokeStyle='#35243b';ctx.stroke();}
  }
- // Brilho de acabamento no corpo.
- if(selectedCharacter!=='bird'&&selectedCharacter!=='horse')oval(-7,-29,2,4,p.light);
+ function limb(x1,y1,x2,y2,color,width){
+  ctx.lineCap='round';ctx.lineWidth=width+2;ctx.strokeStyle='#35243b';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.lineWidth=width;ctx.strokeStyle=grad(x1-3,y1,x2+3,y2,[[0,p.light||'#fff'],[.45,color],[1,p.shade]]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ell(x2,y2,width*.58,width*.38,[[0,p.light],[1,color]],false);
+ }
+ function ear(points,fill){ctx.beginPath();points();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='#35243b';ctx.stroke();}
+ // Sombra no chão, sem interferir na área de colisão.
+ ctx.save();ctx.globalAlpha=.3;ell(0,-1,18,3,'#080713',false);ctx.restore();
+ if(selectedCharacter==='rabbit'){
+  ear(()=>{ctx.moveTo(-11,-39);ctx.bezierCurveTo(-19,-67,-12,-76,-5,-69);ctx.bezierCurveTo(0,-63,-3,-46,-2,-39);ctx.closePath();},grad(-15,-74,-3,-40,[[0,p.light],[.55,p.base],[1,p.shade]]));
+  ear(()=>{ctx.moveTo(-10,-45);ctx.quadraticCurveTo(-15,-66,-10,-69);ctx.quadraticCurveTo(-5,-64,-6,-44);ctx.closePath();},p.inner);
+  ear(()=>{ctx.moveTo(3,-39);ctx.bezierCurveTo(0,-68,8,-77,15,-69);ctx.bezierCurveTo(20,-62,13,-46,13,-39);ctx.closePath();},grad(4,-75,17,-40,[[0,p.light],[.5,p.base],[1,p.shade]]));
+  ear(()=>{ctx.moveTo(6,-44);ctx.quadraticCurveTo(5,-65,10,-69);ctx.quadraticCurveTo(15,-63,10,-43);ctx.closePath();},p.inner);
+  limb(-8,-14,-11,-4,p.base,7);limb(7,-14,10,-4,p.base,7);
+  ell(0,-26,14,17,[[0,p.light],[.45,p.base],[1,p.shade]]);
+  ell(3,-22,8,10,[[0,'#fffdf8'],[1,'#e7d4c0']],false);
+  ell(9,-48,13,12,[[0,p.light],[.48,p.base],[1,p.shade]]);
+  ell(15,-44,2.2,2.8,'#302039',false);ell(15.7,-45,0.8,1,'#fff',false);
+  ell(20,-39,2.3,1.8,p.inner,false);ell(-5,-37,4,4,p.light,false);
+ }else if(selectedCharacter==='horse'){
+  limb(-9,-16,-11,-4,p.base,7);limb(7,-16,9,-4,p.base,7);
+  ell(-1,-34,13,17,[[0,p.light],[.4,p.base],[1,p.shade]]);
+  ear(()=>{ctx.moveTo(5,-56);ctx.lineTo(6,-68);ctx.lineTo(14,-59);ctx.closePath();},p.base);
+  ear(()=>{ctx.moveTo(16,-57);ctx.lineTo(23,-65);ctx.lineTo(24,-53);ctx.closePath();},p.base);
+  // Crina em camadas para dar profundidade.
+  ear(()=>{ctx.moveTo(0,-57);ctx.quadraticCurveTo(4,-70,15,-64);ctx.lineTo(12,-55);ctx.lineTo(19,-59);ctx.lineTo(14,-46);ctx.lineTo(5,-43);ctx.closePath();},grad(1,-68,18,-45,[[0,'#755044'],[.5,p.mane],[1,'#241a22']]));
+  ell(12,-48,13,13,[[0,p.light],[.42,p.base],[1,p.shade]]);
+  ell(20,-39,9,6,[[0,'#f6d0b5'],[.55,p.muzzle],[1,'#b87968']]);
+  ell(17,-50,2,2,'#261a24',false);ell(17.6,-50.7,.8,.8,'#fff',false);
+  ell(27,-38,1.5,1.2,'#694338',false);
+ }else if(selectedCharacter==='fox'){
+  // Cauda volumosa com ponta branca.
+  ear(()=>{ctx.moveTo(-9,-30);ctx.quadraticCurveTo(-31,-45,-27,-22);ctx.quadraticCurveTo(-19,-14,-8,-24);ctx.closePath();},grad(-28,-38,-8,-19,[[0,p.light],[.55,p.base],[1,p.shade]]));
+  ear(()=>{ctx.moveTo(-27,-25);ctx.quadraticCurveTo(-29,-17,-19,-19);ctx.lineTo(-13,-24);ctx.closePath();},p.cream);
+  limb(-8,-15,-10,-4,p.base,7);limb(7,-15,9,-4,p.base,7);
+  ell(0,-27,14,17,[[0,p.light],[.45,p.base],[1,p.shade]]);
+  ear(()=>{ctx.moveTo(-12,-44);ctx.lineTo(-16,-68);ctx.quadraticCurveTo(-4,-65,-1,-48);ctx.closePath();},grad(-16,-67,-2,-45,[[0,p.light],[.55,p.base],[1,p.shade]]));
+  ear(()=>{ctx.moveTo(5,-47);ctx.quadraticCurveTo(10,-68,22,-66);ctx.lineTo(16,-42);ctx.closePath();},grad(7,-66,21,-42,[[0,p.light],[.55,p.base],[1,p.shade]]));
+  ell(8,-46,15,14,[[0,p.light],[.5,p.base],[1,p.shade]]);
+  ear(()=>{ctx.moveTo(-8,-35);ctx.quadraticCurveTo(0,-24,10,-35);ctx.quadraticCurveTo(12,-20,0,-15);ctx.quadraticCurveTo(-10,-20,-8,-35);ctx.closePath();},p.cream);
+  ell(17,-39,9,6,[[0,'#fff9ed'],[1,'#e7d2b9']]);
+  ell(14,-49,2.1,2.4,'#2b1c27',false);ell(14.7,-49.8,.8,.9,'#fff',false);ell(26,-37,2,1.5,'#34202a',false);
+ }else if(selectedCharacter==='bird'){
+  limb(-5,-12,-7,-4,'#e6a72e',4);limb(6,-12,8,-4,'#e6a72e',4);
+  ear(()=>{ctx.moveTo(-10,-30);ctx.quadraticCurveTo(-24,-40,-20,-23);ctx.quadraticCurveTo(-16,-16,-8,-20);ctx.closePath();},p.shade);
+  ell(0,-31,15,18,[[0,p.light],[.48,p.base],[1,p.shade]]);
+  // Asa em relevo e penas da cauda.
+  ell(-9,-30,7,10,[[0,'#8be0f3'],[1,p.wing]]);
+  ell(11,-31,7,10,[[0,p.light],[1,p.wing]]);
+  ear(()=>{ctx.moveTo(12,-40);ctx.lineTo(28,-36);ctx.lineTo(13,-30);ctx.closePath();},grad(13,-40,27,-30,[[0,'#ffe27a'],[1,p.beak]]);
+  ell(7,-43,2.4,2.8,'#252034',false);ell(7.7,-44,1,1,'#fff',false);
+  ell(-3,-39,5,3,'#d5f6ff',false);
+ }else{
+  limb(-10,-18,-12,-5,p.base,8);limb(10,-18,12,-5,p.base,8);
+  ell(0,-34,18,20,[[0,'#a8d36b'],[.35,p.shellLight],[.7,p.shell],[1,'#294f3b']]);
+  ell(0,-35,13,15,[[0,'#85b95b'],[.5,p.shell],[1,'#315b3e']]);
+  ctx.strokeStyle='#b6d879';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-49);ctx.lineTo(0,-21);ctx.moveTo(-12,-37);ctx.lineTo(12,-37);ctx.stroke();
+  ell(19,-38,10,9,[[0,p.light],[.5,p.base],[1,p.shade]]);
+  ell(21,-40,2,2,'#26323a',false);ell(21.7,-40.7,.8,.8,'#fff',false);
+  ell(-14,-24,3,3,p.light,false);
+ }
+ // Pequenos reflexos dão acabamento de material arredondado.
+ if(selectedCharacter!=='bird')ell(-7,-30,2.2,4,[[0,'#ffffffbb'],[1,'#ffffff00']],false);
  ctx.restore();
 }
 function draw(){
